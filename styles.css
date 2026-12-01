@@ -75,3 +75,7 @@ header{position:sticky;top:0;z-index:20;background:var(--bg);text-align:right;pa
 .kidcard{text-align:center}.kbig{font-size:4.5rem;line-height:1.1}.kbody{font-size:1.25rem}.kidcard input{width:100%;box-sizing:border-box;margin:6px 0}
 .sq{border:0;padding:0;margin:14px 0}.sq legend{font-weight:700;padding:0 0 6px}.lesson.simple{font-size:1.1em}
 .opts .opt:disabled{opacity:1}
+.prgrid{display:grid;gap:8px}.prb{text-align:left;width:100%}
+.ck{margin:2pt 0}.wl{border-bottom:1px solid #000;height:20pt}
+@media print{.pb{page-break-before:always}#printout th{background:#eee;font-weight:700}#printout table.blank td{height:24pt}#printout .ck{margin:2pt 0;page-break-inside:avoid}#printout .wl{border-bottom:1px solid #000;height:20pt}}
+.seg button.on{color:var(--btnfg,#fff)}

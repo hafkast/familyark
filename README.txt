@@ -38,3 +38,5 @@ v8 (2026-11-30) - red-team fixes
 - Cache name readyground-v8. New files: simple.js, es_ui.js.
 
 v9: renamed to Family Ark for testers only (name check found overlaps: FamilyArk document vault app, 'The Ark' apps, ARK OF SAFETY trademark filing). Re-check before any public release. Storage key unchanged so data persists. Cache familyark-v9.
+
+v10 (2026-11-30): Print or save my plans page (#print). Filled-in binder (family plan, community plan, readiness checklist, kit lists, autonomy numbers, ICE cards), individual prints, blank worksheets (family, community, ICE, readiness, kit), PDF-saving steps for iPhone/Android/computer, backup reminder. Printed plan tables now have column headings. Cache familyark-v10.

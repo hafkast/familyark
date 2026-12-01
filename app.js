@@ -280,7 +280,7 @@ V.kit = function () {
   const got = items.filter(i => S.kit[layer + "_" + i.id]).length;
   const cats = [...new Set(items.map(i => i.cat))];
   const days = S.kitDays[layer] || L[layer].days;
-  return `<h1>Kit Builder</h1><p class="muted">Quantities scale to your household and target days. Check items you already have.</p>
+  return `<h1>Kit Builder</h1><p class="muted">Quantities scale to your household and target days. Check items you already have.</p><p><a class="btn ghost small" href="#print">Print or save as PDF</a></p>
   <div class="seg">${Object.keys(L).map(k => `<button class="${k === layer ? "on" : ""}" data-act="layer" data-k="${k}">${L[k].name}</button>`).join("")}</div>
   <section class="card form"><div class="two"><label>People<input type="number" min="1" max="30" data-hh="people" value="${S.hh.people}"></label><label>Pets<input type="number" min="0" max="20" data-hh="pets" value="${S.hh.pets}"></label></div>
   <label>Target days for this layer<select data-kitdays="${layer}">${[1, 2, 3, 5, 7, 14, 30, 60, 90].map(d => `<option ${d === days ? "selected" : ""}>${d}</option>`).join("")}</select></label></section>
@@ -368,8 +368,9 @@ const SCHEMAS = {
     ]
   }
 };
-function rowsData(id, f) {
-  const d = S[id]; let r = d[f.k];
+function rowsData(id, f, blank) {
+  const d = S[id]; let r = blank ? null : d[f.k];
+  if (blank && !f.preset && !f.fixed) r = [0, 1, 2, 3, 4].map(() => f.cols.map(() => ""));
   if (!r) { r = f.preset ? f.preset.map(p => [p].concat(f.cols.slice(1).map(() => ""))) : [f.cols.map(() => "")]; if (f.fixed) r = r.slice(0, f.fixed); }
   return r;
 }
@@ -388,7 +389,7 @@ function formView(id) {
   const sc = SCHEMAS[id];
   return `<a class="back" href="#build">← Build</a><h1>${sc.title}</h1><p class="muted">${esc(sc.intro)}</p>
   ${id === "family" ? `<p class="small">Follows the structure of the Church's Family Emergency Planning Guide. <a href="#church">See the Church resources</a>.</p>` : `<p class="small">Coordinate with your ward, stake, or city plan. <a href="#church">See the Church resources</a>.</p>`}
-  <div class="bar-actions"><button class="btn" data-act="print" data-f="${id}">Print / save as PDF</button>${id === "family" ? `<button class="btn ghost" data-act="printice">Print ICE cards</button>` : ""}<button class="btn ghost" data-act="copyplan" data-f="${id}">Copy as text</button></div><div id="msg" class="muted small"></div>
+  <div class="bar-actions"><button class="btn" data-act="print" data-f="${id}">Print / save as PDF</button>${id === "family" ? `<button class="btn ghost" data-act="printice">Print ICE cards</button>` : ""}<button class="btn ghost" data-act="copyplan" data-f="${id}">Copy as text</button><a class="btn ghost" href="#print">More print options</a></div><p class="muted small">To save a PDF, choose Save as PDF on the print screen. <a href="#print">How?</a></p><div id="msg" class="muted small"></div>
   ${sc.sections.map(s => `<section class="card form"><h2>${esc(s.h)}</h2>${s.hint ? `<p class="muted small">${esc(s.hint)}</p>` : ""}${s.fields.map(f => fieldHTML(id, f)).join("")}</section>`).join("")}`;
 }
 V.family = () => formView("family");
@@ -406,14 +407,67 @@ function planText(id) {
   });
   return out.join("\n");
 }
-function planHTML(id) {
-  const sc = SCHEMAS[id], d = S[id];
-  return `<h1>${esc(sc.title)}</h1><p class="small">Updated ${new Date().toLocaleDateString()}</p>` + sc.sections.map(s => `<h2>${esc(s.h)}</h2>` + s.fields.map(f => {
-    if (f.t === "rows") { const r = rowsData(id, f); return `<h3>${esc(f.label)}</h3><table>${r.map(x => `<tr>${x.map(c => `<td>${esc(c)}</td>`).join("")}</tr>`).join("")}</table>`; }
-    if (f.t === "checks") return `<p><b>${esc(f.label)}:</b> ${esc((d[f.k] || []).join(", ") || "-")}</p>`;
+function planHTML(id, blank) {
+  const sc = SCHEMAS[id], d = blank ? {} : S[id];
+  return `<h1>${esc(sc.title)}</h1><p class="small">${blank ? "Blank worksheet. Write in pen or pencil." : "Updated " + new Date().toLocaleDateString()}</p>` + sc.sections.map(s => `<h2>${esc(s.h)}</h2>` + s.fields.map(f => {
+    if (f.t === "rows") { const r = rowsData(id, f, blank); return `<h3>${esc(f.label)}</h3><table class="${blank ? "blank" : ""}"><tr>${f.cols.map(c => `<th>${esc(c)}</th>`).join("")}</tr>${r.map(x => `<tr>${x.map(c => `<td>${esc(c)}</td>`).join("")}</tr>`).join("")}</table>`; }
+    if (f.t === "checks") return blank ? `<p><b>${esc(f.label)}:</b> ${f.opts.map(o => "&#9744; " + esc(o)).join("&nbsp;&nbsp; ")}</p>` : `<p><b>${esc(f.label)}:</b> ${esc((d[f.k] || []).join(", ") || "-")}</p>`;
+    if (blank) return `<p><b>${esc(f.label)}:</b></p><div class="wl"></div>${f.t === "area" ? `<div class="wl"></div><div class="wl"></div>` : ""}`;
     return `<p><b>${esc(f.label)}:</b><br>${esc(d[f.k] || "").replace(/\n/g, "<br>") || "&nbsp;"}</p>`;
   }).join("")).join("");
 }
+
+/* ---------- v10: print and save as PDF ---------- */
+const PRT = {
+  en: { title: "Print or save my plans", intro: "Make paper copies for your go-bag and a PDF to keep on your phone or in the cloud. Everything is built from what you entered on this device.", howH: "How to save as a PDF", how: ["Tap a button below. Your print screen opens.", "<b>iPhone or iPad:</b> on the print preview, pinch outward with two fingers to turn it into a PDF, then tap Share and Save to Files.", "<b>Android:</b> choose <b>Save as PDF</b> as the printer, then tap the PDF button.", "<b>Computer:</b> choose <b>Save as PDF</b> as the destination.", "Move the PDF to your cloud (Google Drive, iCloud, OneDrive, Dropbox) and print a paper copy for your go-bag."], filled: "Filled in with my information", blankH: "Blank worksheets to write by hand", blankIntro: "For power outages, older family members, or anyone who prefers paper.", bind: "Everything in one binder", bindS: "Family plan, community plan, readiness checklist, kit lists, autonomy numbers, and ICE cards", fam: "Family plan", com: "Community plan", ice: "ICE cards (In Case of Emergency)", ready: "Readiness checklist", kit: "Kit lists", bfam: "Blank family plan", bcom: "Blank community plan", bice: "Blank ICE cards", bready: "Blank readiness checklist", bkit: "Blank kit checklist", bkH: "Printing does not back up your data", bkP: "Download a backup file too, and save it with your PDFs. If you clear your browser or change phones, a backup lets you restore everything.", bkBtn: "Download backup file", priv: "Printed pages may include phone numbers, medical notes, and addresses you typed. Keep paper copies in a safe place and share PDFs carefully.", noice: "Add at least one person under In Case of Emergency cards in the Family Plan first.", esn: "", back: "← Build" },
+  es: { title: "Imprimir o guardar mis planes", intro: "Haga copias en papel para su mochila de emergencia y un PDF para guardar en su teléfono o en la nube. Todo se arma con lo que usted escribió en este dispositivo.", howH: "Cómo guardar como PDF", how: ["Toque un botón de abajo. Se abre la pantalla de impresión.", "<b>iPhone o iPad:</b> en la vista previa, separe dos dedos para convertirla en PDF, luego toque Compartir y Guardar en Archivos.", "<b>Android:</b> elija <b>Guardar como PDF</b> como impresora y toque el botón de PDF.", "<b>Computadora:</b> elija <b>Guardar como PDF</b> como destino.", "Pase el PDF a su nube (Google Drive, iCloud, OneDrive, Dropbox) e imprima una copia en papel para su mochila."], filled: "Con mi información", blankH: "Hojas en blanco para escribir a mano", blankIntro: "Para cortes de luz, familiares mayores o quien prefiera papel.", bind: "Todo en una carpeta", bindS: "Plan familiar, plan comunitario, lista de preparación, listas de equipo, números de autonomía y tarjetas ICE", fam: "Plan familiar", com: "Plan comunitario", ice: "Tarjetas ICE (en caso de emergencia)", ready: "Lista de preparación", kit: "Listas de equipo", bfam: "Plan familiar en blanco", bcom: "Plan comunitario en blanco", bice: "Tarjetas ICE en blanco", bready: "Lista de preparación en blanco", bkit: "Lista de equipo en blanco", bkH: "Imprimir no guarda una copia de sus datos", bkP: "Descargue también un archivo de respaldo y guárdelo con sus PDF. Si borra los datos del navegador o cambia de teléfono, el respaldo le permite restaurar todo.", bkBtn: "Descargar archivo de respaldo", priv: "Las páginas impresas pueden incluir teléfonos, notas médicas y direcciones que usted escribió. Guarde las copias en un lugar seguro y comparta los PDF con cuidado.", noice: "Primero agregue al menos una persona en las tarjetas ICE del Plan familiar.", esn: "Los formularios todavía se imprimen en inglés.", back: "← Construir" }
+};
+function iceHTML(rows, blank) {
+  const oc = blank ? "" : ((S.family.outcontact || [[]])[0] || []).filter(Boolean).join(", ");
+  return `<h1>In Case of Emergency cards</h1><p class="small">Cut out, fold, and carry one per person.</p><div class="icegrid">${rows.map(r => `<div class="ice"><b>IN CASE OF EMERGENCY</b><p><u>Name:</u> ${esc(r[0] || "")}</p><p><u>Date of birth:</u> ${esc(r[1] || "")}</p><p><u>Medical:</u> ${esc(r[2] || "")}</p><p><u>Contact:</u> ${esc(r[3] || "")}</p><p><u>Out-of-town contact:</u> ${esc(oc)}</p></div>`).join("")}</div>`;
+}
+function iceRows(blank) { if (blank) return [0, 1, 2, 3, 4, 5].map(() => ["", "", "", ""]); return rowsData("family", findField("family", "ice")).filter(r => r.some(Boolean)); }
+function readyHTML(blank) {
+  return `<h1>Readiness checklist</h1><p class="small">${blank ? "Blank checklist. Tick each item when it is done." : "Printed " + new Date().toLocaleDateString()}</p>` + RG.capabilities.map(c => `<h2>${esc(c.name)}</h2>` + [1, 2, 3, 4].map(t => `<h3>Tier ${t}: ${esc(RG.tierNames[t])}</h3>` + (c.tiers[t] || []).map((it, i) => `<p class="ck">${!blank && S.bench[`${c.id}.${t}.${i}`] ? "&#9745;" : "&#9744;"} ${esc(it)}</p>`).join("")).join("")).join("");
+}
+function kitPrintHTML(blank) {
+  const L = RG.kitLayers;
+  return `<h1>Kit lists</h1><p class="small">${blank ? "Blank checklist. Quantities are for a household of " + (+S.hh.people || 1) + "." : "For " + (+S.hh.people || 1) + " people, " + (+S.hh.pets || 0) + " pets. Printed " + new Date().toLocaleDateString()}</p>` + Object.keys(L).map(layer => {
+    const items = RG.kit.filter(i => i.layers.includes(layer) && kitQty(i, layer) > 0), cats = [...new Set(items.map(i => i.cat))], days = S.kitDays[layer] || L[layer].days;
+    return `<h2>${esc(L[layer].name)} (${days} days)</h2>` + cats.map(c => `<h3>${esc(c)}</h3>` + items.filter(i => i.cat === c).map(i => `<p class="ck">${!blank && S.kit[layer + "_" + i.id] ? "&#9745;" : "&#9744;"} <b>${kitQty(i, layer)} ${esc(i.unit)}</b> ${esc(i.name)}</p>`).join("")).join("");
+  }).join("");
+}
+function autoPrintHTML() {
+  const a = S.auto, p = Math.max(1, +a.people || 1), f = n => (n >= 10 ? Math.round(n) : n.toFixed(1));
+  const rows = [["Water (gallons stored)", +a.water || 0, (+a.water || 0) / p], ["Food (total calories)", +a.kcal || 0, (+a.kcal || 0) / (p * 2000)], ["Medication (days on hand)", +a.meds || 0, +a.meds || 0]];
+  return `<h1>Autonomy numbers</h1><p class="small">Printed ${new Date().toLocaleDateString()}. ${p} people.</p><table><tr><th>Resource</th><th>Amount</th><th>Days you can sustain</th></tr>${rows.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td><td>${f(r[2])}</td></tr>`).join("")}</table><p><b>Weakest link: ${f(Math.min(...rows.map(r => r[2])))} days</b></p>`;
+}
+const PB = '<div class="pb"></div>';
+function printDoc(w) {
+  const t = PRT[LG()]; let h = "";
+  if (w === "family" || w === "community") h = planHTML(w);
+  else if (w === "bfamily") h = planHTML("family", true);
+  else if (w === "bcommunity") h = planHTML("community", true);
+  else if (w === "ready") h = readyHTML(false);
+  else if (w === "bready") h = readyHTML(true);
+  else if (w === "kit") h = kitPrintHTML(false);
+  else if (w === "bkit") h = kitPrintHTML(true);
+  else if (w === "bice") h = iceHTML(iceRows(true), true);
+  else if (w === "ice") { const r = iceRows(false); if (!r.length) { msg(t.noice); return; } h = iceHTML(r, false); }
+  else if (w === "binder") { const r = iceRows(false); h = `<h1>Family Ark emergency binder</h1><p>Printed ${new Date().toLocaleDateString()}. Keep this with your go-bag. In an emergency, call 911.</p><p class="small">General guidance only. For your home, ask your city, utility, doctor or provider.</p>${PB}${planHTML("family")}${PB}${planHTML("community")}${PB}${readyHTML(false)}${PB}${kitPrintHTML(false)}${PB}${autoPrintHTML()}${r.length ? PB + iceHTML(r, false) : ""}`; }
+  else return;
+  $("#printout").innerHTML = h;
+  try { window.print(); } catch (x) { msg("Printing isn't available here. Use Copy as text on the plan pages."); }
+}
+V.print = function () {
+  const t = PRT[LG()], b = (w, label, sub, cls) => `<button class="btn ${cls || "ghost"} prb" data-act="pr" data-w="${w}">${label}${sub ? `<br><span class="small">${sub}</span>` : ""}</button>`;
+  return `<a class="back" href="#build">${t.back}</a><h1>${t.title}</h1><p class="muted">${t.intro}</p>${t.esn ? `<p class="small muted">${t.esn}</p>` : ""}
+  <section class="card"><h2>${t.howH}</h2><ol>${t.how.map(x => `<li>${x}</li>`).join("")}</ol></section>
+  <section class="card"><h2>${t.filled}</h2><div class="prgrid">${b("binder", "🗂 " + t.bind, t.bindS, "")}${b("family", t.fam)}${b("community", t.com)}${b("ice", t.ice)}${b("ready", t.ready)}${b("kit", t.kit)}</div></section>
+  <section class="card"><h2>${t.blankH}</h2><p class="muted small">${t.blankIntro}</p><div class="prgrid">${b("bfamily", t.bfam)}${b("bcommunity", t.bcom)}${b("bice", t.bice)}${b("bready", t.bready)}${b("bkit", t.bkit)}</div></section>
+  <section class="card warn-card"><h2>${t.bkH}</h2><p>${t.bkP}</p><button class="btn" data-act="dlbackup">${t.bkBtn}</button><div id="msg" class="muted small" role="status"></div></section>
+  <p class="muted small">${t.priv}</p>`;
+};
 
 /* ----- hazards + stress ----- */
 V.hazards = function (id) {
@@ -479,7 +533,8 @@ V.build = () => `<h1>Build</h1>${landing("build")}<p class="muted">Tools that tu
  <a class="row-link card" href="#kit"><span class="ic">🎒</span><span><b>Kit Builder</b><br><span class="muted small">Go-bag, home stock, and vehicle quantities for your household</span></span></a>
  <a class="row-link card" href="#family"><span class="ic">📋</span><span><b>Family Plan Builder</b><br><span class="muted small">Contacts, rally points, roles, triggers. Printable.</span></span></a>
  <a class="row-link card" href="#community"><span class="ic">🏘️</span><span><b>Community Plan Builder</b><br><span class="muted small">Skills map, roles, welfare checks. Printable.</span></span></a>
- <a class="row-link card" href="#autonomy"><span class="ic">📊</span><span><b>Autonomy Calculator</b><br><span class="muted small">Days of water, food, and medication you can sustain</span></span></a>`;
+ <a class="row-link card" href="#autonomy"><span class="ic">📊</span><span><b>Autonomy Calculator</b><br><span class="muted small">Days of water, food, and medication you can sustain</span></span></a>
+ <a class="row-link card" href="#print"><span class="ic">🖨️</span><span><b>${LG() === "es" ? "Imprimir o guardar mis planes" : "Print or save my plans"}</b><br><span class="muted small">${LG() === "es" ? "PDF para su teléfono o la nube, y hojas en blanco para escribir a mano" : "PDFs for your phone or cloud, plus blank worksheets to write by hand"}</span></span></a>`;
 V.guides = () => `<h1>Guides</h1>${landing("guides")}
  <a class="row-link card" href="#hazards"><span class="ic">⚠️</span><span><b>Hazard Guides</b><br><span class="muted small">A quick guide for each major situation, with before, during, after, and a thinking prompt</span></span></a>
  <a class="row-link card" href="#stress"><span class="ic">🧪</span><span><b>Stress Tests</b><br><span class="muted small">Eight scenarios to break your plan on paper</span></span></a>
@@ -547,7 +602,7 @@ V.s5card = function () {
   ${done === items.length ? `<div class="note tip" role="status"><span style="font-weight:700">${u.s5done}</span></div><a class="btn" href="#kit">${u.s5kit}</a>` : `<p class="muted small" role="status">${done} / ${items.length}</p>`}</section>`;
 };
 
-const TAB = { home: "home", learn: "learn", bench: "bench", build: "build", kit: "build", family: "build", community: "build", autonomy: "build", lib: "learn", libg: "learn", guides: "guides", hazards: "guides", stress: "guides", about: "guides", church: "guides", help: "home", kids: "learn" };
+const TAB = { home: "home", learn: "learn", bench: "bench", build: "build", kit: "build", family: "build", community: "build", autonomy: "build", lib: "learn", libg: "learn", guides: "guides", hazards: "guides", stress: "guides", about: "guides", church: "guides", help: "home", kids: "learn", print: "build" };
 function route() {
   const h = (location.hash || "#home").slice(1) || "home";
   const k = h.indexOf("-"); const name = k < 0 ? h : h.slice(0, k), arg = k < 0 ? null : h.slice(k + 1);
@@ -643,6 +698,7 @@ document.addEventListener("click", e => {
   else if (act === "layer") { S.kitLayer = el.dataset.k; save(); route(); }
   else if (act === "addrow") { const [id, k] = el.dataset.f.split("|"); const f = findField(id, k); const r = rowsData(id, f).slice(); r.push(f.cols.map(() => "")); S[id][k] = r; save(); keepScroll(route); }
   else if (act === "delrow") { const [id, k, ri] = el.dataset.f.split("|"); const f = findField(id, k); const r = rowsData(id, f).slice(); r.splice(+ri, 1); if (!r.length) r.push(f.cols.map(() => "")); S[id][k] = r; save(); keepScroll(route); }
+  else if (act === "pr") { printDoc(el.dataset.w); }
   else if (act === "print") { $("#printout").innerHTML = planHTML(el.dataset.f); try { window.print(); } catch (x) { msg("Printing isn't available here. Use Copy as text."); } }
   else if (act === "printice") { const f = findField("family", "ice"); const rows = rowsData("family", f).filter(r => r.some(Boolean)); if (!rows.length) { msg("Add at least one person under In Case of Emergency cards first."); return; } $("#printout").innerHTML = `<h1>In Case of Emergency cards</h1><p class="small">Cut out, fold, and carry one per person.</p><div class="icegrid">${rows.map(r => `<div class="ice"><b>IN CASE OF EMERGENCY</b><p><u>Name:</u> ${esc(r[0])}</p><p><u>Date of birth:</u> ${esc(r[1])}</p><p><u>Medical:</u> ${esc(r[2])}</p><p><u>Contact:</u> ${esc(r[3])}</p><p><u>Out-of-town contact:</u> ${esc(((S.family.outcontact || [[]])[0] || []).filter(Boolean).join(", "))}</p></div>`).join("")}</div>`; try { window.print(); } catch (x) { msg("Printing isn't available here."); } }
   else if (act === "copyplan") copy(planText(el.dataset.f), "Plan copied. Paste it into Notes or a message.");
