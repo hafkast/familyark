@@ -40,3 +40,21 @@ v8 (2026-11-30) - red-team fixes
 v9: renamed to Family Ark for testers only (name check found overlaps: FamilyArk document vault app, 'The Ark' apps, ARK OF SAFETY trademark filing). Re-check before any public release. Storage key unchanged so data persists. Cache familyark-v9.
 
 v10 (2026-11-30): Print or save my plans page (#print). Filled-in binder (family plan, community plan, readiness checklist, kit lists, autonomy numbers, ICE cards), individual prints, blank worksheets (family, community, ICE, readiness, kit), PDF-saving steps for iPhone/Android/computer, backup reminder. Printed plan tables now have column headings. Cache familyark-v10.
+
+v11 (2026-12-01): Documents Vault (#vault, EN/ES): 54-item checklist of important papers by category, starred hardest-to-replace items, progress, where-my-copies-are fields, safe-storage tips (encrypt, two copies, 6-12 month refresh), print filled/blank checklist and blank drive index; added to binder and Print page. Cache familyark-v11.
+
+v12 (red-team fixes)
+- Help now: 18 cards (added heart attack, stroke, choking, CPR, severe allergy, fire when you cannot get out, tornado, wildfire evacuation, extreme heat, extreme cold). Wording checked against Red Cross, AHA, CDC and American Stroke Association pages. Spanish needs native review.
+- Home: plain-language, 3 big buttons (Help now, Start in 5 minutes, My plan), Start here picker (#here), More section.
+- A- / A+ in the header on every page; bigger Help buttons; no sideways scroll at 320px with largest text.
+- Lessons: labels (Hook/Summary) removed; notices moved to the end; friendly track labels.
+- About: Erase moved to its own section at the bottom with stronger confirm; Send feedback; last-reviewed line.
+- Backup reminder on Family Plan; Get-the-app print card; read aloud on Help now, Kids, Teens.
+- Teens corner (#teens, 8 cards + 5 quiz); Kids quiz now 13 questions.
+- Service worker cache: familyark-v12.
+
+v13: Practice scenarios (#missions) with Mission 1 "The Message Didn't Go Through" (EN/ES); 8 "Things we did" milestones (Home + Print binder); soft "days practiced" counter (no streaks). Spanish is unreviewed by a native speaker.
+
+v14: House picture (8 pieces, one per "Things we did" milestone) on Home; Family binder page (#binder, 5 sections) with printable fill-in pages. Spanish unreviewed by a native speaker.
+
+v15: Welcome card on Home (first launch, after the notice) and "How this works" page (#how, "?" in header, link in Home footer). EN/ES; Spanish unreviewed by a native speaker.
