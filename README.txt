@@ -58,3 +58,12 @@ v13: Practice scenarios (#missions) with Mission 1 "The Message Didn't Go Throug
 v14: House picture (8 pieces, one per "Things we did" milestone) on Home; Family binder page (#binder, 5 sections) with printable fill-in pages. Spanish unreviewed by a native speaker.
 
 v15: Welcome card on Home (first launch, after the notice) and "How this works" page (#how, "?" in header, link in Home footer). EN/ES; Spanish unreviewed by a native speaker.
+
+v16 (2026-12-14, red-team fixes, four batches)
+- Data safety: bad or old backups no longer crash the app (restore is checked and filled with defaults); wrong-type saved data is repaired on load; damaged data is kept as a downloadable copy; a safety screen replaces a blank page if a page fails; storage.persist() asked for; backup reminder on Home (10+ filled fields, none in 30 days, 7-day snooze); update bar when a new version is ready; service worker split into must-have and optional files.
+- Honesty and wording: Help cards show "Last checked: December 2026" and a first-aid-course/doctor disclaimer; vault warns not to type passwords, bank or ID numbers; "Planned X of 8 / Practiced Y of 8" on the house and binder, with "We practiced this" boxes and a Revisit chip after 180 days.
+- Reach and polish: Privacy page (#privacy), Share button and QR code (About and Print), install steps for iPhone and Android, Tester sheet on Print, reduced-motion CSS.
+- Region: "Where you live" setting (Utah / Other). Other adds banners on hazards and Help and swaps 911 wording outside the number rows.
+- Spanish: Family, Kit, Community, Autonomy, Stress (all 8 scenarios) and Church pages are now translated (new file es_tools.js). They show a "Borrador" note: not yet reviewed by a native speaker. Still English: hazard guide bodies, benchmark checklists, old idea-guide bodies, Sources paragraph (banner says so).
+- Not built: two new missions (scripts need a separate approval round), vault passcode encryption.
+- Cache name familyark-v16. New file: es_tools.js (upload it too).

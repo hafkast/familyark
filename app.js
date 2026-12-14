@@ -4,11 +4,33 @@ const $ = (s, r) => (r || document).querySelector(s);
 const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
 const KEY = "readyground.v1";
 let mem = null;
-function load() { try { const r = localStorage.getItem(KEY); if (r) return JSON.parse(r); } catch (e) {} return mem || {}; }
-let S = load();
-S.vault = S.vault || { c: {}, d1: "", d2: "", rf: "" }; S.vault.c = S.vault.c || {}; S.ms = S.ms || {}; S.days = S.days || []; S.mdone = S.mdone || {}; S.quiz = S.quiz || {}; S.bench = S.bench || {}; S.kit = S.kit || {}; S.hh = S.hh || { people: 4, pets: 0 };
-S.kitDays = S.kitDays || {}; S.ld = S.ld || {}; S.lc = S.lc || {}; S.lb = S.lb || {}; S.fs = S.fs || 0; S.family = S.family || {}; S.community = S.community || {}; S.stress = S.stress || {}; S.refl = S.refl || {}; S.auto = S.auto || { people: 4, water: 0, kcal: 0, meds: 7 };
-function save() { mem = S; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+function isObj(x) { return !!x && typeof x === "object" && !Array.isArray(x); }
+const OBJK = ["ms", "mp", "mdone", "quiz", "bench", "kit", "kitDays", "ld", "lc", "lb", "family", "community", "stress", "refl", "s5", "kid", "pick"];
+const NUMD = { hh: { people: 4, pets: 0 }, auto: { people: 4, water: 0, kcal: 0, meds: 7 } };
+function norm(o) {
+  const s = isObj(o) ? o : {};
+  OBJK.forEach(k => { if (!isObj(s[k])) s[k] = {}; });
+  if (!isObj(s.vault)) s.vault = {};
+  if (!isObj(s.vault.c)) s.vault.c = {};
+  ["d1", "d2", "rf"].forEach(f => { if (typeof s.vault[f] !== "string") s.vault[f] = ""; });
+  Object.keys(NUMD).forEach(k => { if (!isObj(s[k])) s[k] = {}; Object.keys(NUMD[k]).forEach(f => { if (typeof s[k][f] !== "number" || !isFinite(s[k][f])) s[k][f] = NUMD[k][f]; }); });
+  s.days = Array.isArray(s.days) ? s.days.filter(d => typeof d === "string") : [];
+  if (typeof s.fs !== "number" || !isFinite(s.fs)) s.fs = 0;
+  if (s.lang !== "en" && s.lang !== "es") delete s.lang;
+  if (s.region !== "ut" && s.region !== "other") delete s.region;
+  s.simple = !!s.simple;
+  return s;
+}
+function load() {
+  try {
+    const r = localStorage.getItem(KEY);
+    if (r) { try { return JSON.parse(r); } catch (e) { try { if (!localStorage.getItem(KEY + ".damaged")) localStorage.setItem(KEY + ".damaged", r); } catch (e2) {} return {}; } }
+  } catch (e) {}
+  return mem || {};
+}
+let S = norm(load());
+let PERST = false;
+function save() { mem = S; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} if (!PERST) { PERST = true; try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch (e) {} } }
 
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const md = s => esc(s).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>").replace(/\*(.+?)\*/g, "<em>$1</em>");
@@ -51,8 +73,23 @@ function nextStep(c) {
   return null;
 }
 
+const QRSVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 33 33" width="170" height="170" role="img" aria-label="QR code for hafkast.github.io/familyark" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="#fff"/><path stroke="#000" d="M2 2.5h7m1 0h4m3 0h1m1 0h3m2 0h7m-29 1h1m5 0h1m1 0h2m1 0h1m2 0h1m1 0h1m1 0h1m1 0h1m1 0h1m5 0h1m-29 1h1m1 0h3m1 0h1m2 0h2m2 0h1m1 0h1m6 0h1m1 0h3m1 0h1m-29 1h1m1 0h3m1 0h1m1 0h2m2 0h1m4 0h1m4 0h1m1 0h3m1 0h1m-29 1h1m1 0h3m1 0h1m2 0h1m3 0h3m3 0h1m2 0h1m1 0h3m1 0h1m-29 1h1m5 0h1m4 0h1m2 0h1m4 0h2m1 0h1m5 0h1m-29 1h7m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h7m-21 1h2m1 0h1m1 0h3m1 0h2m-19 1h1m1 0h2m1 0h3m1 0h3m1 0h8m1 0h1m2 0h1m1 0h2m-28 1h4m3 0h3m1 0h1m3 0h9m3 0h1m-29 1h2m4 0h4m4 0h1m3 0h1m1 0h1m3 0h1m1 0h2m-28 1h1m1 0h3m2 0h1m5 0h4m1 0h2m1 0h2m1 0h1m3 0h1m-29 1h1m3 0h1m1 0h3m2 0h1m3 0h5m5 0h2m-27 1h5m3 0h2m3 0h1m1 0h2m2 0h1m1 0h2m3 0h3m-29 1h1m5 0h3m1 0h2m2 0h1m2 0h3m2 0h1m1 0h1m1 0h3m-28 1h4m4 0h3m1 0h1m1 0h1m4 0h1m1 0h3m2 0h1m-28 1h2m1 0h2m1 0h4m1 0h2m5 0h1m2 0h1m1 0h3m1 0h1m-27 1h3m1 0h1m3 0h3m1 0h1m1 0h1m4 0h2m1 0h1m1 0h3m-28 1h1m2 0h1m2 0h2m1 0h1m1 0h1m3 0h3m2 0h1m2 0h2m1 0h1m-24 1h1m1 0h1m1 0h2m2 0h2m4 0h1m2 0h1m2 0h1m2 0h1m-26 1h4m1 0h2m1 0h2m1 0h2m1 0h1m1 0h2m1 0h7m-19 1h3m1 0h3m1 0h1m1 0h1m1 0h1m3 0h5m-29 1h7m1 0h1m2 0h3m3 0h1m1 0h2m1 0h1m1 0h2m1 0h1m-28 1h1m5 0h1m1 0h2m2 0h1m5 0h1m1 0h1m3 0h2m2 0h1m-29 1h1m1 0h3m1 0h1m7 0h1m2 0h1m2 0h5m1 0h1m-27 1h1m1 0h3m1 0h1m1 0h1m1 0h1m3 0h3m2 0h1m3 0h3m2 0h1m-29 1h1m1 0h3m1 0h1m1 0h1m2 0h4m3 0h1m4 0h1m2 0h1m1 0h1m-29 1h1m5 0h1m7 0h2m4 0h1m1 0h1m1 0h2m1 0h1m-28 1h7m1 0h2m1 0h2m1 0h2m2 0h3m1 0h3m2 0h1"/></svg>';
 /* ---------- views ---------- */
 const V = {};
+V.crash = () => { const es = LG() === "es"; return `<section class="card warn-card" role="alert"><h1>${es ? "Algo salió mal con su plan guardado." : "Something went wrong with your saved plan."}</h1><p>${es ? "Es posible que su plan esté dañado. Puede descargar una copia primero y luego empezar de nuevo." : "Your plan may be damaged. You can download a copy first, then start fresh."}</p><p><button class="btn" data-act="dlbackup">${es ? "Descargar lo que tengo" : "Download what I have"}</button> <button class="btn ghost" data-act="startfresh">${es ? "Empezar de nuevo" : "Start fresh"}</button></p><p><a href="#home">${es ? "Probar con Inicio" : "Try Home"}</a></p><div id="msg" class="muted small" role="status"></div></section>`; };
+function filledCount() { let n = 0; const w = v => { if (typeof v === "string") { if (v.trim()) n++; } else if (Array.isArray(v)) v.forEach(w); else if (isObj(v)) Object.keys(v).forEach(k => w(v[k])); else if (v === true) n++; }; ["family", "community", "stress", "kit", "vault"].forEach(k => w(S[k])); n += Object.keys(S.ms).length; return n; }
+function needBackup() { const now = Date.now(); return filledCount() >= 10 && (!S.bkAt || now - S.bkAt > 30 * 864e5) && !(S.bkSnooze && now - S.bkSnooze < 7 * 864e5); }
+V.safetyCards = () => {
+  let h = "", dmg = false; try { dmg = !!localStorage.getItem(KEY + ".damaged"); } catch (e) {}
+  if (dmg) h += `<section class="card warn-card"><h2>⚠️ ${T2("Some saved data was damaged", "Se dañaron algunos datos guardados")}</h2><p>${T2("Part of your saved data could not be read. We kept a copy of it on this device.", "No se pudo leer una parte de sus datos guardados. Guardamos una copia en este dispositivo.")}</p><button class="btn" data-act="dldamaged">${T2("Download the damaged copy", "Descargar la copia dañada")}</button> <button class="btn ghost" data-act="deldamaged">${T2("Delete it", "Borrarla")}</button></section>`;
+  if (needBackup()) h += `<section class="card warn-card"><h2>💾 ${T2("Back up your plan", "Haga una copia de su plan")}</h2><p>${S.bkAt ? T2("It's been a while. Back up your plan so you don't lose it.", "Ha pasado un tiempo. Haga una copia de su plan para no perderlo.") : T2("Your plan is saved only on this device. Back it up so you don't lose it.", "Su plan se guarda solo en este dispositivo. Haga una copia para no perderlo.")}</p><button class="btn" data-act="dlbackup">${T2("Back up now", "Hacer copia ahora")}</button> <button class="btn ghost" data-act="bksnooze">${T2("Not now", "Ahora no")}</button><div id="msg" class="muted small" role="status"></div></section>`;
+  return h;
+};
+V.regionCard = () => S.region || !S.noticeSeen ? "" : `<section class="card"><h2>🌎 ${T2("Where do you live?", "¿Dónde vive?")}</h2><p class="muted small">${T2("This app is written for Utah, USA. Pick one so the wording fits you.", "Esta app está escrita para Utah, EE. UU. Elija una opción para que el texto le quede bien.")}</p><button class="btn" data-act="region" data-v="ut">${T2("Utah, USA", "Utah, EE. UU.")}</button> <button class="btn ghost" data-act="region" data-v="other">${T2("Somewhere else (general)", "Otro lugar (general)")}</button></section>`;
+V.privacy = () => `<a class="back" href="#home">← ${T2("Home", "Inicio")}</a><h1>${T2("Privacy and terms", "Privacidad y términos")}</h1>
+  <section class="card"><h2>${T2("Your data", "Sus datos")}</h2><p>${T2("Family Ark has no accounts and no tracking. What you type stays on your device. It leaves only if you make a backup, print, or email feedback yourself.", "Family Ark no tiene cuentas ni rastreo. Lo que escribe se queda en su dispositivo. Solo sale si usted hace una copia, imprime o envía comentarios por correo.")}</p><p>${T2("Clearing your browser data erases your plan. Download a backup from About to keep it safe.", "Borrar los datos del navegador borra su plan. Descargue una copia desde Acerca de para protegerlo.")}</p></section>
+  <section class="card"><h2>${T2("Not professional advice", "No es asesoría profesional")}</h2><p>${T2("Family Ark is for learning and planning. It does not replace a first-aid course, a doctor, or instructions from your local officials. In an emergency, call your local emergency number (911 in the United States). It is not an official Church publication.", "Family Ark es para aprender y planear. No sustituye un curso de primeros auxilios, a un médico ni las instrucciones de las autoridades locales. En una emergencia, llame a su número local de emergencias (911 en Estados Unidos). No es una publicación oficial de la Iglesia.")}</p></section>
+  <p class="muted small">${T2("Test version. These pages are plain-language summaries, not legal documents.", "Versión de prueba. Estas páginas son resúmenes en lenguaje sencillo, no documentos legales.")}</p>`;
 V.home = function () {
   const o = overall();
   const nxl = LS().find(z => !S.ld[z.id]);
@@ -61,6 +98,8 @@ V.home = function () {
   <header class="hero"><h1>Family Ark</h1><p class="sub">${T2("Get ready one small step at a time.", "Prepárese un paso pequeño a la vez.")}</p></header>
   <div class="big3"><a class="btn helpbtn" href="#help">🆘 ${SU().help}</a><a class="btn big3b" href="#start">⏱ ${SU().s5t}</a><a class="btn big3b" href="#family">📋 ${T2("My plan", "Mi plan")}</a></div>
   ${V.noticeCard()}
+  ${V.safetyCards()}
+  ${V.regionCard()}
   ${V.welcomeCard()}
   <a class="row-link card" href="#here"><span class="ic">👋</span><span><b>${T2("Start here", "Empiece aquí")}</b><br><span class="muted small">${T2("Tell us about you and get your first steps", "Cuéntenos sobre usted y reciba sus primeros pasos")}</span></span></a>
   <a class="row-link card" href="#missions"><span class="ic">🎯</span><span><b>${MU().ui.title}</b><br><span class="muted small">${T2("Make a choice, see what happens, then try a step at home", "Escoja, vea qué pasa y pruebe un paso en casa")}</span></span></a>
@@ -98,7 +137,7 @@ V.home = function () {
   <label class="chk"><input type="checkbox" data-simple="1" ${S.simple ? "checked" : ""}><span><b>${SU().simple}</b><br><span class="small muted">${SU().simpleDesc}</span></span></label></section>
   ${V.installCard()}
   <div id="installbox"></div>
-  <p class="small muted foot"><a href="#how">${HWU().link}</a> · ${REVIEWED()} · <a href="${FBMAIL}">${T2("Send feedback", "Enviar comentarios")}</a></p>`;
+  <p class="small muted foot"><a href="#how">${HWU().link}</a> · <a href="#privacy">${T2("Privacy", "Privacidad")}</a> · ${REVIEWED()} · <a href="${FBMAIL}">${T2("Send feedback", "Enviar comentarios")}</a></p>`;
 };
 V.installCard = function () {
   let standalone = false; try { standalone = window.matchMedia("(display-mode: standalone)").matches || navigator.standalone; } catch (e) {}
@@ -394,7 +433,7 @@ const SCHEMAS = {
   }
 };
 function rowsData(id, f, blank) {
-  const d = S[id]; let r = blank ? null : d[f.k];
+  const d = S[id]; let r = blank ? null : d[f.k]; if (r && !(Array.isArray(r) && r.every(Array.isArray))) r = null;
   if (blank && !f.preset && !f.fixed) r = [0, 1, 2, 3, 4].map(() => f.cols.map(() => ""));
   if (!r) { r = f.preset ? f.preset.map(p => [p].concat(f.cols.slice(1).map(() => ""))) : [f.cols.map(() => "")]; if (f.fixed) r = r.slice(0, f.fixed); }
   return r;
@@ -521,7 +560,7 @@ V.vault = function () {
   <div class="bar-actions"><button class="btn" data-act="pr" data-w="vault">${v.pr1}</button><button class="btn ghost" data-act="pr" data-w="bvault">${v.pr2}</button><button class="btn ghost" data-act="pr" data-w="vindex">${v.pr3}</button></div><p class="muted small">${v.save}</p><div id="msg" class="muted small" role="status"></div>
   <div class="progress"><b>${t.d} / ${t.n}</b> ${v.prog}<span class="bt"><i style="width:${Math.round(100 * t.d / t.n)}%"></i></span></div>
   ${v.secs.map((s, si) => `<section class="card"><h2>${s[0]}</h2>${s[1].map((it, ii) => `<label class="chk"><input type="checkbox" data-vault="${si}.${ii}" ${S.vault.c[si + "." + ii] ? "checked" : ""}><span>${it[1] ? "★ " : ""}${it[0]}</span></label>`).join("")}</section>`).join("")}
-  <section class="card form"><h2>${v.whereH}</h2><p class="muted small">${v.whereNote}</p><label>${v.d1}<input data-vf="d1" value="${esc(S.vault.d1 || "")}"></label><label>${v.d2}<input data-vf="d2" value="${esc(S.vault.d2 || "")}"></label><label>${v.rf}<input type="date" data-vf="rf" value="${esc(S.vault.rf || "")}"></label></section>
+  <section class="card form"><h2>${v.whereH}</h2><p class="muted small">${v.whereNote}</p><div class="note warn"><b>${T2("Important", "Importante")}</b> ${T2("Don't type passwords, bank numbers or ID numbers here. Write where the paper copy is kept instead.", "No escriba contraseñas, números de banco ni de identificación aquí. Escriba dónde está la copia en papel.")}</div><label>${v.d1}<input data-vf="d1" value="${esc(S.vault.d1 || "")}"></label><label>${v.d2}<input data-vf="d2" value="${esc(S.vault.d2 || "")}"></label><label>${v.rf}<input type="date" data-vf="rf" value="${esc(S.vault.rf || "")}"></label></section>
   <section class="card"><h2>${v.howH}</h2><ul>${v.how.map(x => `<li>${x}</li>`).join("")}</ul></section>
   <p class="muted small">${LG() === "es" ? "Esta herramienta da orientación general. Para su caso, pregunte a su abogado, banco o aseguradora." : "General guidance only. For your own situation, ask your attorney, bank, or insurer."}</p>`;
 };
@@ -550,7 +589,8 @@ function printDoc(w) {
   else if (w === "vault") h = vaultPrintHTML(false);
   else if (w === "bvault") h = vaultPrintHTML(true);
   else if (w === "vindex") h = vaultIndexHTML();
-  else if (w === "app") { const es = LG() === "es", url = location.href.split("#")[0]; h = `<h1>${es ? "Obtenga Family Ark en su teléfono" : "Get Family Ark on your phone"}</h1><p style="font-size:1.4em;word-break:break-all"><b>${esc(url)}</b></p><ol style="font-size:1.2em"><li>${es ? "iPhone: abra el enlace en Safari. Toque Compartir, luego Agregar a pantalla de inicio." : "iPhone: open the link in Safari. Tap Share, then Add to Home Screen."}</li><li>${es ? "Android: abra el enlace en Chrome. Toque el menú, luego Instalar app." : "Android: open the link in Chrome. Tap the menu, then Install app."}</li><li>${es ? "Ábrala una vez con internet. Después funciona sin internet." : "Open it once with internet. After that it works with no internet."}</li></ol><p>${es ? "En una emergencia, llame al 911." : "In an emergency, call 911."}</p>`; }
+  else if (w === "tester") { const es = LG() === "es", ln = '<div style="border-bottom:1px solid #000;height:1.9em;margin:.2em 0"></div>', q = es ? ["¿Dónde se atoró o se confundió?", "¿Qué fue difícil de leer o entender?", "¿Qué estaba muy pequeño, muy rápido o difícil de oír?", "¿Qué cambiaría?", "¿La usaría en una emergencia? ¿Por qué sí o por qué no?"] : ["Where did you get stuck or confused?", "What was hard to read or understand?", "What was too small, too fast or hard to hear?", "What would you change?", "Would you use this in an emergency? Why or why not?"]; h = `<h1>${es ? "Hoja para probadores de Family Ark" : "Family Ark tester sheet"}</h1><p>${es ? "Nombre (opcional):" : "Name (optional):"} ______________________ ${es ? "Edad:" : "Age:"} ______ ${es ? "Idioma:" : "Language:"} ______</p><p>${es ? "Marque cualquier cosa que fue confusa, pequeña o difícil. No escriba contraseñas ni números de identificación." : "Mark anything that was confusing, too small or hard to use. Please do not write passwords or ID numbers."}</p>${q.map(x => `<p><b>${x}</b></p>${ln}${ln}`).join("")}`; }
+  else if (w === "app") { const es = LG() === "es", url = location.href.split("#")[0]; h = `<h1>${es ? "Obtenga Family Ark en su teléfono" : "Get Family Ark on your phone"}</h1><p style="font-size:1.4em;word-break:break-all"><b>${esc(url)}</b></p><div style="margin:12px 0">${QRSVG}</div><ol style="font-size:1.2em"><li>${es ? "iPhone: abra el enlace en Safari. Toque Compartir, luego Agregar a pantalla de inicio." : "iPhone: open the link in Safari. Tap Share, then Add to Home Screen."}</li><li>${es ? "Android: abra el enlace en Chrome. Toque el menú, luego Instalar app." : "Android: open the link in Chrome. Tap the menu, then Install app."}</li><li>${es ? "Ábrala una vez con internet. Después funciona sin internet." : "Open it once with internet. After that it works with no internet."}</li></ol><p>${es ? "En una emergencia, llame al 911." : "In an emergency, call 911."}</p>`; }
   else if (w === "binder") { const r = iceRows(false); h = `<h1>Family Ark emergency binder</h1><p>Printed ${new Date().toLocaleDateString()}. Keep this with your go-bag. In an emergency, call 911.</p><p class="small">General guidance only. For your home, ask your city, utility, doctor or provider.</p>${PB}${planHTML("family")}${PB}${planHTML("community")}${PB}${readyHTML(false)}${PB}${kitPrintHTML(false)}${PB}${autoPrintHTML()}${PB}${vaultPrintHTML(false)}${PB}${milestonesHTML()}${r.length ? PB + iceHTML(r, false) : ""}`; }
   else return;
   $("#printout").innerHTML = h;
@@ -561,7 +601,7 @@ V.print = function () {
   return `<a class="back" href="#build">${t.back}</a><h1>${t.title}</h1><p class="muted">${t.intro}</p>${t.esn ? `<p class="small muted">${t.esn}</p>` : ""}
   <section class="card"><h2>${t.howH}</h2><ol>${t.how.map(x => `<li>${x}</li>`).join("")}</ol></section>
   <section class="card"><h2>${t.filled}</h2><div class="prgrid">${b("binder", "🗂 " + t.bind, t.bindS, "")}${b("family", t.fam)}${b("community", t.com)}${b("ice", t.ice)}${b("ready", t.ready)}${b("kit", t.kit)}${b("mybinder", "🗂 " + HU().title, HU().printS)}</div></section>
-  <section class="card"><h2>${t.blankH}</h2><p class="muted small">${t.blankIntro}</p><div class="prgrid">${b("app", "📲 " + (LG() === "es" ? "Tarjeta para obtener la app" : "Get-the-app card"), LG() === "es" ? "Para compartir con familia y vecinos" : "To share with family and neighbors")}${b("vault", "🗄️ " + (LG() === "es" ? "Bóveda de documentos (mi lista)" : "Documents Vault checklist"))}${b("bvault", LG() === "es" ? "Bóveda de documentos en blanco" : "Blank Documents Vault checklist")}${b("vindex", LG() === "es" ? "Índice de unidades (en blanco)" : "Blank drive index")}${b("bfamily", t.bfam)}${b("bcommunity", t.bcom)}${b("bice", t.bice)}${b("bready", t.bready)}${b("bkit", t.bkit)}</div></section>
+  <section class="card"><h2>${t.blankH}</h2><p class="muted small">${t.blankIntro}</p><div class="prgrid">${b("app", "📲 " + (LG() === "es" ? "Tarjeta para obtener la app" : "Get-the-app card"), LG() === "es" ? "Para compartir con familia y vecinos" : "To share with family and neighbors")}${b("tester", "📝 " + (LG() === "es" ? "Hoja para probadores" : "Tester sheet"), LG() === "es" ? "Para que alguien pruebe la app y anote" : "For someone trying the app to write notes")}${b("vault", "🗄️ " + (LG() === "es" ? "Bóveda de documentos (mi lista)" : "Documents Vault checklist"))}${b("bvault", LG() === "es" ? "Bóveda de documentos en blanco" : "Blank Documents Vault checklist")}${b("vindex", LG() === "es" ? "Índice de unidades (en blanco)" : "Blank drive index")}${b("bfamily", t.bfam)}${b("bcommunity", t.bcom)}${b("bice", t.bice)}${b("bready", t.bready)}${b("bkit", t.bkit)}</div></section>
   <section class="card warn-card"><h2>${t.bkH}</h2><p>${t.bkP}</p><button class="btn" data-act="dlbackup">${t.bkBtn}</button><div id="msg" class="muted small" role="status"></div></section>
   <p class="muted small">${t.priv}</p>`;
 };
@@ -588,7 +628,7 @@ V.stress = function (id) {
     ${s.prompts.map((p, i) => `<section class="card"><h2>${i + 1}. ${esc(p)}</h2><textarea rows="3" data-stress="${id}|${i}" placeholder="Your answer (saved on this device)">${esc(a[i] || "")}</textarea></section>`).join("")}
     <section class="card accent"><h2>What strong plans tend to do</h2><button class="btn ghost" data-act="reveal">Show after you've answered</button><p id="insight" hidden>${esc(s.insight)}</p></section>`;
   }
-  return `<h1>Stress Tests</h1><p class="muted">Red-team your own plan. Read the scenario, answer every prompt in writing, then compare with what strong plans tend to do. Every gap you find is a free improvement.</p>${RG.stress.map(s => { const n = Object.values(S.stress[s.id] || {}).filter(Boolean).length; return `<a class="row-link card" href="#stress-${s.id}"><span class="ic">${s.icon}</span><span><b>${esc(s.name)}</b><br><span class="muted small">${esc(s.setup.slice(0, 110))}...</span><br><span class="chip ${n === s.prompts.length ? "ok" : ""}">${n}/${s.prompts.length} answered</span></span></a>`; }).join("")}`;
+  return `<h1>Stress Tests</h1><p class="muted">Red-team your own plan. Read the scenario, answer every prompt in writing, then compare with what strong plans tend to do. Every gap you find is a free improvement.</p>${RG.stress.map(s => { const n = Object.values(S.stress[s.id] || {}).filter(Boolean).length; return `<a class="row-link card" href="#stress-${s.id}"><span class="ic">${s.icon}</span><span><b>${esc(s.name)}</b><br><span class="muted small">${esc(setupExcerpt(s.setup))}</span><br><span class="chip ${n === s.prompts.length ? "ok" : ""}">${n}/${s.prompts.length} answered</span></span></a>`; }).join("")}`;
 };
 
 
@@ -641,10 +681,11 @@ V.guides = () => `<h1>Guides</h1>${landing("guides")}
 V.about = () => `<a class="back" href="#guides">← Guides</a><h1>About Family Ark</h1>
  <section class="card accent"><h2>Good to know / Es bueno saber</h2><p>${esc(NOTICE.en)}</p><p>${esc(NOTICE.es)}</p></section>
  <section class="card"><h2>Purpose</h2><p>Family Ark teaches preparedness as <b>concepts first</b>: think in consequences, measure in days of autonomy, find weak links, and scale from one household to a neighborhood. Details are here too, but the goal is judgment you can use in situations no checklist predicted.</p></section>
- <section class="card"><h2>Install on your phone</h2><ul><li><b>iPhone (Safari):</b> tap Share, then <b>Add to Home Screen</b>.</li><li><b>Android (Chrome):</b> tap the menu, then <b>Install app</b> or <b>Add to Home screen</b>.</li></ul><p class="muted small">After the first load it works offline.</p><div id="installbox2"></div></section>
- <section class="card"><h2>Your data stays on your device</h2><p>Nothing is sent anywhere. Your plans, checklists, and notes live in this browser's storage. Clearing browser data erases them, so keep a backup.</p>
+ <section class="card"><h2>${T2("Install on your phone", "Instalar en su teléfono")}</h2><h3>iPhone (Safari)</h3><div class="istep"><b aria-hidden="true">1️⃣</b><span>${T2("Open the link in Safari. Tap the Share button (a square with an arrow).", "Abra el enlace en Safari. Toque el botón Compartir (un cuadro con una flecha).")}</span></div><div class="istep"><b aria-hidden="true">2️⃣</b><span>${T2("Scroll down and tap Add to Home Screen.", "Baje y toque Agregar a pantalla de inicio.")}</span></div><div class="istep"><b aria-hidden="true">3️⃣</b><span>${T2("Tap Add. Open it once with internet. After that it works with no internet.", "Toque Agregar. Ábrala una vez con internet. Después funciona sin internet.")}</span></div><h3>Android (Chrome)</h3><div class="istep"><b aria-hidden="true">1️⃣</b><span>${T2("Open the link in Chrome. Tap the menu (three dots).", "Abra el enlace en Chrome. Toque el menú (tres puntos).")}</span></div><div class="istep"><b aria-hidden="true">2️⃣</b><span>${T2("Tap Install app or Add to Home screen.", "Toque Instalar app o Agregar a pantalla de inicio.")}</span></div><div id="installbox2"></div><p><button class="btn" data-act="share">📤 ${T2("Share this app", "Compartir esta app")}</button></p><div class="qrbox">${QRSVG}</div><p class="muted small">${T2("Scan to open Family Ark.", "Escanee para abrir Family Ark.")}</p></section>
+ <section class="card"><h2>Your data stays on your device</h2><p>${T2("Your plan stays on this device only. Back it up to keep it safe.", "Su plan se queda solo en este dispositivo. Haga una copia para protegerlo.")} <a href="#privacy">${T2("Privacy and terms", "Privacidad y términos")}</a></p><p>Nothing is sent anywhere. Your plans, checklists, and notes live in this browser's storage. Clearing browser data erases them, so keep a backup.</p>
   <button class="btn" data-act="dlbackup">Download backup file</button> <button class="btn ghost" data-act="export">Copy backup to clipboard</button> <button class="btn ghost" data-act="restorefile">Restore from file</button><input type="file" id="bkfile" accept=".json,application/json" hidden> <button class="btn ghost" data-act="import">Restore from backup</button>
   <textarea id="bk" rows="4" placeholder="Paste a backup here and press Restore" hidden></textarea><div id="msg" class="muted small"></div></section>
+ <section class="card"><h2>${T2("Where you live", "Dónde vive")}</h2><p class="small muted">${T2("This app is written for Utah, USA. In other places, numbers and hazards may differ.", "Esta app está escrita para Utah, EE. UU. En otros lugares, los números y los peligros pueden ser distintos.")}</p><button class="btn ${S.region === "other" ? "ghost" : ""}" aria-pressed="${S.region !== "other"}" data-act="region" data-v="ut">${T2("Utah, USA", "Utah, EE. UU.")}</button> <button class="btn ${S.region === "other" ? "" : "ghost"}" aria-pressed="${S.region === "other"}" data-act="region" data-v="other">${T2("Somewhere else (general)", "Otro lugar (general)")}</button></section>
  <section class="card"><h2>${T2("Send feedback", "Enviar comentarios")}</h2><p>${T2("Found a mistake or something hard to use? Tell us.", "¿Encontró un error o algo difícil de usar? Cuéntenos.")}</p><a class="btn" href="${FBMAIL}">✉ ${T2("Send feedback", "Enviar comentarios")}</a><p class="small muted">${REVIEWED()}</p></section>
  <section class="card warn-card"><h2>Important</h2><p>This app is educational and does not replace training, professional medical care, or instructions from local officials. In an emergency, call your local emergency number (911 in the United States). Laws and conditions vary by location; verify local rules for radios, rainwater, fuel storage, and generators.</p></section>
  <section class="card"><h2>Sources of guidance</h2><p class="small">Content draws on public guidance from Ready.gov and FEMA (kit contents, one gallon of water per person per day), the CDC (emergency water treatment: boil 1 minute, 3 minutes above 5,000 ft by our safer-number rule; unscented 5-9% bleach at 16 drops per gallon with a 30-minute wait; strain cloudy water first), the FDA and USDA (refrigerator about 4 hours, full freezer about 48 hours, discard perishables above 40°F for 4 hours or more), plus the American Red Cross, NOAA, and CERT programs. Church-aligned content summarizes public materials of The Church of Jesus Christ of Latter-day Saints (see Church Resources); this app is independent and not an official Church publication. Always check the current version of official guidance.</p></section>
@@ -681,8 +722,9 @@ V.help = function () {
   <h2>${u.numbers}</h2>
   <div class="numrows">${m.nums.map(n => `<a class="numrow" href="tel:${n[1]}"><span class="num">${esc(n[0])}</span><span class="small">${esc(n[2])}</span><span class="tapcall">📞 ${u.tap}</span></a>`).join("")}</div>
   <h2>${u.whatNow}</h2>
-  ${m.help.map((h, hi) => `<details class="card helpd"><summary><b>${esc(h[0])}</b></summary><div id="hc${hi}"><p class="sr">${esc(h[0])}</p><ol class="bigsteps">${h[1].map(t => `<li>${esc(t)}</li>`).join("")}</ol></div>${speak() ? `<p><button class="btn small" data-act="say" data-t="#hc${hi}">${u.read}</button></p>` : ""}</details>`).join("")}
-  <p class="muted small">${u.hlpFoot}</p>`;
+  ${m.help.map((h, hi) => `<details class="card helpd"><summary><b>${esc(h[0])}</b></summary><div id="hc${hi}"><p class="sr">${esc(h[0])}</p><ol class="bigsteps">${h[1].map(t => `<li>${esc(t)}</li>`).join("")}</ol><p class="muted small">${T2("Last checked: December 2026", "Revisado: diciembre de 2026")}</p></div>${speak() ? `<p><button class="btn small" data-act="say" data-t="#hc${hi}">${u.read}</button></p>` : ""}</details>`).join("")}
+  <p class="muted small">${u.hlpFoot}</p>
+  <p class="muted small">${T2("This app does not replace a first-aid course or a doctor. Last checked: December 2026.", "Esta app no sustituye un curso de primeros auxilios ni a un médico. Revisado por última vez: diciembre de 2026.")}</p>`;
 };
 V.kids = function () {
   const u = SU(), m = SM(), K = m.kids, total = K.length + 1;
@@ -700,9 +742,11 @@ const MU = () => (window.MISSIONS || { en: { ui: {}, ms: [], list: [] }, es: { u
 function localDay(d) { return (d || new Date()).toLocaleDateString("en-CA"); }
 function markDay() { const d = localDay(); if (!S.days.includes(d)) { S.days.push(d); } }
 function daysWeek() { const lim = Date.now() - 6 * 864e5; return S.days.filter(d => { const t = new Date(d + "T12:00:00").getTime(); return t >= lim - 432e5; }).length; }
+const houseCap = () => T2("This shows what you've planned, not what you've practiced.", "Esto muestra lo que han planeado, no lo que han practicado.");
+const revisit = id => { const d = S.mp[id] || S.ms[id]; if (!d) return false; const t = new Date(d + "T12:00:00").getTime(); return isFinite(t) && Date.now() - t > 180 * 864e5; };
 const msOn = id => !!(S.ms[id] || (id === "dlbackup" && S.bk));
-V.didCard = () => { const M = MU(); return `<section class="card"><h2>✅ ${M.ui.did}</h2>${houseSVG()}<p><a class="btn ghost" href="#binder">🗂 ${HU().open}</a></p>${S.days.length ? `<p class="muted" role="status">${esc(M.days(S.days.length, daysWeek()))}</p>` : ""}${M.ms.map(m => `<label class="chk"><input type="checkbox" data-ms="${m.id}" ${msOn(m.id) ? "checked" : ""}><span>${esc(m.t)}</span></label>`).join("")}<p class="small muted">${M.ui.didNote}</p></section>`; };
-function milestonesHTML() { const M = MU(); return `<h1>${M.ui.did}</h1><ul class="chkl">${M.ms.map(m => `<li>${msOn(m.id) ? "☑" : "☐"} ${esc(m.t)}</li>`).join("")}</ul>`; }
+V.didCard = () => { const M = MU(), n = M.ms.length, p = M.ms.filter(m => msOn(m.id)).length, q = M.ms.filter(m => S.mp[m.id]).length; return `<section class="card"><h2>✅ ${M.ui.did}</h2>${houseSVG()}<p class="muted small">${houseCap()}</p><p class="muted small" role="status">${T2("Planned " + p + " of " + n + " · Practiced " + q + " of " + n, "Planeado " + p + " de " + n + " · Practicado " + q + " de " + n)}</p><p><a class="btn ghost" href="#binder">🗂 ${HU().open}</a></p>${S.days.length ? `<p class="muted" role="status">${esc(M.days(S.days.length, daysWeek()))}</p>` : ""}${M.ms.map(m => `<label class="chk"><input type="checkbox" data-ms="${m.id}" ${msOn(m.id) ? "checked" : ""}><span>${esc(m.t)}${msOn(m.id) && revisit(m.id) ? ` <span class="chip">${T2("Revisit", "Repasar")}</span>` : ""}</span></label>${msOn(m.id) && m.id !== "dlbackup" ? `<label class="chk sub"><input type="checkbox" data-mp="${m.id}" ${S.mp[m.id] ? "checked" : ""}><span>${T2("We practiced this", "Lo practicamos")}${S.mp[m.id] ? " · " + esc(S.mp[m.id]) : ""}</span></label>` : ""}`).join("")}<p class="small muted">${M.ui.didNote}</p></section>`; };
+function milestonesHTML() { const M = MU(); return `<h1>${M.ui.did}</h1><p>${houseCap()}</p><ul class="chkl">${M.ms.map(m => `<li>${msOn(m.id) ? "☑" : "☐"} ${esc(m.t)}${S.mp[m.id] ? " — " + T2("practiced ", "practicado ") + esc(S.mp[m.id]) : ""}</li>`).join("")}</ul>`; }
 let MS = null;
 const missionById = id => (MU().list || []).find(m => m.id === id);
 V.missions = () => { const M = MU(), u = M.ui; return `<a class="back" href="#home">← ${u.home}</a><h1>🎯 ${u.title}</h1><p class="muted">${u.intro}</p>
@@ -763,7 +807,7 @@ function secDone(sec) { return sec.m.every(msOn); }
 V.binder = function () {
   const u = HU(), M = MU();
   const nm = id => (M.ms.find(x => x.id === id) || {}).t || id;
-  return `<a class="back" href="#home">← ${u.back}</a><h1>🗂 ${u.title}</h1><p class="muted">${u.intro}</p>${houseSVG()}
+  return `<a class="back" href="#home">← ${u.back}</a><h1>🗂 ${u.title}</h1><p class="muted">${u.intro}</p>${houseSVG()}<p class="muted small">${houseCap()}</p>
   ${u.secs.map(sec => { const d = secDone(sec); return `<section class="card bsec ${d ? "done" : ""}"><h2>${d ? "✅" : "⬜"} ${esc(sec.t)} <span class="chip ${d ? "ok" : ""}">${d ? u.done : u.not}</span></h2><ul class="chkl">${sec.m.map(id => `<li>${msOn(id) ? "☑" : "☐"} ${esc(nm(id))}</li>`).join("")}</ul>${d ? "" : `<a class="btn ghost" href="#home">${u.go}</a>`}</section>`; }).join("")}
   <section class="card"><button class="btn prb" data-act="pr" data-w="mybinder">${u.print}<br><span class="small">${u.printS}</span></button></section>`;
 };
@@ -852,14 +896,14 @@ function route() {
   const k = h.indexOf("-"); const name = k < 0 ? h : h.slice(0, k), arg = k < 0 ? null : h.slice(k + 1);
   if (name !== "kids") KC = 0; if (name !== "teens") TC = 0; if (name !== "mission") MS = null;
   const view = name === "libg" ? () => V.libg(arg) : name === "lib" && arg ? () => V.libl(arg) : name === "learn" && arg ? () => V.lesson(arg) : (V[name] ? () => V[name](arg) : V.home);
-  $("#app").innerHTML = view(); window.scrollTo(0, 0);
+  let html; try { html = view(); } catch (err) { try { console.error(err); } catch (e) {} html = V.crash(); } $("#app").innerHTML = html; window.scrollTo(0, 0);
   document.documentElement.lang = LG(); applyFs(); $$(".hdrfs button").forEach((b, i) => b.setAttribute("aria-label", (i ? "A+, " : "A−, ") + (LG() === "es" ? (i ? "texto más grande" : "texto más pequeño") : (i ? "larger text" : "smaller text")))); { { const q = $(".qlink"); if (q) { q.setAttribute("aria-label", LG() === "es" ? "Cómo funciona" : "How this works"); q.title = LG() === "es" ? "Cómo funciona" : "How this works"; } } const hl = $(".helplink"); if (hl) hl.textContent = "🆘 " + SU().help; const sk = $(".skip"); if (sk) sk.textContent = LG() === "es" ? "Saltar al contenido" : "Skip to main content"; }
   { const h1 = $("#app h1"); const t = h1 ? h1.textContent.replace(/\s+/g, " ").trim() : ""; document.title = (t && t !== "Family Ark" ? t + " · " : "") + "Family Ark";
     if (window.__routed) { const f = h1 || $("#app"); f.setAttribute("tabindex", "-1"); f.focus({ preventScroll: true }); } window.__routed = true; }
   $$("#tabs a").forEach(a => a.classList.toggle("on", a.dataset.tab === (TAB[name] || "home")));
   enOnlyBanner(name === "lib" ? "" : (name === "learn" ? "learn" : name));
   { const tl = { home: ["Home", "Inicio"], learn: ["Learn", "Aprender"], bench: ["Ladder", "Escalera"], build: ["Build", "Construir"], guides: ["Guides", "Guías"] }; $$("#tabs a").forEach(a => { const t = tl[a.dataset.tab]; if (t && a.lastChild) a.lastChild.nodeValue = LG() === "es" ? t[1] : t[0]; }); }
-  trUI();
+  trUI(); regionFix();
   if (deferredPrompt) showInstall();
 }
 window.addEventListener("hashchange", route);
@@ -867,7 +911,8 @@ window.addEventListener("hashchange", route);
 
 /* ---------- v8: Spanish interface pass ---------- */
 const ESX = () => window.ES_UI || {};
-const ENONLY = new Set(["bench", "kit", "family", "community", "autonomy", "hazards", "stress", "church", "learn", "about"]);
+const ENONLY = new Set(["bench", "hazards", "learn", "about"]);
+const DRAFTES = new Set(["family", "kit", "community", "autonomy", "stress", "church"]);
 function trText(t) {
   const m = t.match(/^(\s*)([\s\S]*?)(\s*)$/); if (!m || !m[2]) return t;
   const core = m[2].replace(/\s+/g, " "), D = ESX();
@@ -876,6 +921,10 @@ function trText(t) {
     if (core === NOTICE.en) r = NOTICE.es;
     else if ((r = core.match(/^Tier (\d)(?:: (.*))?$/))) { const tn = { "72 hours": "72 horas", "2 weeks": "2 semanas", "3 months": "3 meses", "Community anchor": "Ancla de la comunidad", "Aware": "Consciente" }; r = "Nivel " + r[1] + (r[2] ? ": " + (tn[r[2]] || r[2]) : ""); }
     else if ((r = core.match(/^\((Tier (\d))\)\.?$/))) r = "(Nivel " + r[2] + ")" + (core.endsWith(".") ? "." : "");
+    else if ((r = core.match(/^(\d+(?:\.\d+)?) (gallons|pcs|pack|packs|person-days|days|bags|rolls|sets|set|kits|copy|copies)$/))) { const U = { gallons: "galones", pcs: "pzas", pack: "paquete", packs: "paquetes", "person-days": "días-persona", days: "días", bags: "bolsas", rolls: "rollos", sets: "juegos", set: "juego", kits: "kits", copy: "copia", copies: "copias" }; r = r[1] + " " + U[r[2]]; }
+    else if ((r = core.match(/^(\d+)\/(\d+) answered$/))) r = r[1] + "/" + r[2] + " respondidas";
+    else if ((r = core.match(/^Weakest link: (\d+(?:\.\d+)?) days$/))) r = "Eslabón más débil: " + r[1] + " días";
+    else if ((r = core.match(/^(\d)\. (.+)$/)) && D[r[2]]) r = r[1] + ". " + D[r[2]];
     else if ((r = core.match(/^(\d+) min$/))) r = null;
     else r = null;
   }
@@ -891,10 +940,27 @@ function trUI() {
       while ((n = w.nextNode())) list.push(n);
       list.forEach(n => { const r = trText(n.nodeValue); if (r !== n.nodeValue) n.nodeValue = r; });
       root.querySelectorAll("[placeholder]").forEach(e => { const r = trText(e.getAttribute("placeholder")); if (r !== e.getAttribute("placeholder")) e.setAttribute("placeholder", r); });
+      root.querySelectorAll("[aria-label],[title]").forEach(e => { ["aria-label", "title"].forEach(a => { const v = e.getAttribute(a); if (v) { const r = trText(v); if (r !== v) e.setAttribute(a, r); } }); });
     }
   } finally { TRBUSY = false; }
 }
+function regionFix() {
+  if (S.region !== "other") return;
+  const app = $("#app"); if (!app) return;
+  const es = LG() === "es", repl = es ? "su número local de emergencias" : "your local emergency number";
+  const tw = document.createTreeWalker(app, NodeFilter.SHOW_TEXT, null); const nodes = []; let n; while ((n = tw.nextNode())) nodes.push(n);
+  nodes.forEach(x => { if (!/\b911\b/.test(x.nodeValue) || (x.parentElement && x.parentElement.closest(".numrows"))) return; x.nodeValue = x.nodeValue.replace(/\b911\b/g, repl); });
+  const hs = (location.hash || "#home").slice(1), k = hs.indexOf("-"), name = k < 0 ? hs : hs.slice(0, k), arg = k < 0 ? "" : hs.slice(k + 1);
+  let html = ""; if (name === "hazards" || /utah/i.test(arg)) html += T2("This page is written for Utah, USA. Hazards where you live may differ.", "Esta página está escrita para Utah, EE. UU. Los peligros donde usted vive pueden ser distintos.");
+  if (name === "help") html += (html ? " " : "") + T2("The phone numbers below are for the United States. Use your local emergency number.", "Los números de abajo son de Estados Unidos. Use su número local de emergencias.");
+  if (html && !app.querySelector(".regbanner")) app.insertAdjacentHTML("afterbegin", `<div class="note warn regbanner" role="note">${html}</div>`);
+}
+function setupExcerpt(t) { const D = ESX(); const k = String(t).replace(/\s+/g, " ").trim(); const x = (LG() === "es" && D[k]) ? D[k] : t; return x.slice(0, 110) + "..."; }
 function enOnlyBanner(name) {
+  if (LG() === "es" && DRAFTES.has(name)) {
+    const ap = $("#app"); if (ap && !ap.querySelector(".enbanner")) ap.insertAdjacentHTML("afterbegin", `<div class="note enbanner" role="note"><b>Borrador</b> La traducción de esta herramienta todavía no la ha revisado una persona de habla hispana. Si ve un error, avísenos.</div>`);
+    return;
+  }
   if (LG() !== "es" || !ENONLY.has(name)) return;
   const allEn = name === "about" ? false : true;
   if (name === "about" || name === "learn") {
@@ -954,13 +1020,30 @@ document.addEventListener("click", e => {
   else if (act === "copyplan") copy(planText(el.dataset.f), "Plan copied. Paste it into Notes or a message.");
   else if (act === "reveal") { $("#insight").hidden = false; el.hidden = true; }
   else if (act === "instdis") { S.instDis = true; save(); keepScroll(route); }
-  else if (act === "dlbackup") { try { const bl = new Blob([JSON.stringify(S)], { type: "application/json" }), a = document.createElement("a"); a.href = URL.createObjectURL(bl); a.download = "familyark-backup-" + new Date().toISOString().slice(0, 10) + ".json"; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); S.bk = true; save(); msg(LG() === "es" ? "Respaldo descargado. Guárdelo en un lugar seguro." : "Backup downloaded. Keep it somewhere safe."); } catch (x) { msg("Could not download. Use Copy backup instead."); } }
+  else if (act === "dlbackup") { try { const bl = new Blob([JSON.stringify(S)], { type: "application/json" }), a = document.createElement("a"); a.href = URL.createObjectURL(bl); a.download = "familyark-backup-" + new Date().toISOString().slice(0, 10) + ".json"; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); S.bk = true; S.bkAt = Date.now(); save(); msg(LG() === "es" ? "Respaldo descargado. Guárdelo en un lugar seguro." : "Backup downloaded. Keep it somewhere safe."); if (location.hash === "#home" || !location.hash) setTimeout(() => keepScroll(route), 1400); } catch (x) { msg("Could not download. Use Copy backup instead."); } }
   else if (act === "restorefile") { $("#bkfile").click(); }
   else if (act === "export") copy(JSON.stringify(S), "Backup copied. Paste it somewhere safe, such as Notes.");
-  else if (act === "import") { const b = $("#bk"); if (b.hidden) { b.hidden = false; msg("Paste your backup, then press Restore again."); } else { try { const o = JSON.parse(b.value); S = Object.assign({}, o); save(); msg("Restored."); setTimeout(route, 400); } catch (x) { msg("That doesn't look like a valid backup."); } } }
+  else if (act === "import") { const b = $("#bk"); if (b.hidden) { b.hidden = false; msg(T2("Paste your backup, then press Restore again.", "Pegue su copia y presione Restaurar de nuevo.")); } else { restoreText(b.value); } }
+  else if (act === "bksnooze") { S.bkSnooze = Date.now(); save(); keepScroll(route); }
+  else if (act === "reload") { location.reload(); }
+  else if (act === "dldamaged") { try { dlText("familyark-damaged-copy.json", localStorage.getItem(KEY + ".damaged") || ""); } catch (x) { msg("Could not download."); } }
+  else if (act === "deldamaged") { if (confirm(T2("Delete the damaged copy from this device? This cannot be undone.", "¿Borrar la copia dañada de este dispositivo? No se puede deshacer."))) { try { localStorage.removeItem(KEY + ".damaged"); } catch (x) {} keepScroll(route); } }
+  else if (act === "startfresh") { if (confirm(T2("Start fresh? Your current saved plan will be replaced. A copy of it is kept on this device.", "¿Empezar de nuevo? Se reemplazará su plan guardado. Se guarda una copia en este dispositivo."))) { try { const r = localStorage.getItem(KEY); if (r) localStorage.setItem(KEY + ".damaged", r); localStorage.removeItem(KEY); } catch (x) {} mem = null; location.hash = "#home"; location.reload(); } }
+  else if (act === "region") { S.region = el.dataset.v === "other" ? "other" : "ut"; save(); keepScroll(route); }
+  else if (act === "share") { const url = location.href.split("#")[0], tx = T2("Family Ark: a free emergency-preparedness app that works offline.", "Family Ark: una app gratuita de preparación para emergencias que funciona sin internet."), ok = T2("Link copied. Paste it in a message.", "Enlace copiado. Péguelo en un mensaje."); try { if (navigator.share) { navigator.share({ title: "Family Ark", text: tx, url }).catch(() => {}); } else copy(tx + " " + url, ok); } catch (x) { copy(tx + " " + url, ok); } }
   else if (act === "reset") { if (confirm(T2("This cannot be undone. Did you download a backup? Erase all progress, plans, and notes on this device?", "Esto no se puede deshacer. ¿Descargó un respaldo? ¿Borrar todo el progreso, los planes y las notas de este dispositivo?"))) { S = {}; try { localStorage.removeItem(KEY); } catch (x) {} mem = null; location.hash = "#home"; location.reload(); } }
   else if (act === "install") { if (deferredPrompt) { deferredPrompt.prompt(); deferredPrompt = null; } }
 });
+const KNOWN = ["lang", "noticeSeen", "wseen", "ld", "lb", "lc", "family", "community", "kit", "vault", "days", "ms", "mdone", "quiz", "bench", "hh", "auto", "stress", "refl", "fs", "kitDays", "s5", "kid", "bk"];
+function restoreText(txt) {
+  const es = LG() === "es";
+  let o = null; try { o = JSON.parse(txt); } catch (e) { o = null; }
+  if (!isObj(o) || !KNOWN.some(k => k in o)) { msg(es ? "Este archivo no parece una copia de Family Ark. No se cambió nada." : "This file doesn't look like a Family Ark backup. Nothing was changed."); return false; }
+  S = norm(Object.assign({}, o)); save();
+  msg(es ? "Copia restaurada. Lo que faltaba se completó." : "Backup restored. Anything missing was filled in.");
+  setTimeout(route, 400); return true;
+}
+function dlText(name, text) { const bl = new Blob([text], { type: "application/json" }), a = document.createElement("a"); a.href = URL.createObjectURL(bl); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); }
 function msg(t) { const m = $("#msg"); if (m) m.textContent = t; }
 function copy(t, ok) { try { navigator.clipboard.writeText(t).then(() => msg(ok), () => fallbackCopy(t, ok)); } catch (e) { fallbackCopy(t, ok); } }
 function fallbackCopy(t, ok) { try { const ta = document.createElement("textarea"); ta.value = t; document.body.appendChild(ta); ta.select(); document.execCommand("copy"); ta.remove(); msg(ok); } catch (e) { msg("Copy failed. Select the text manually."); } }
@@ -982,10 +1065,11 @@ document.addEventListener("input", e => {
 });
 document.addEventListener("change", e => {
   const t = e.target;
-  if (t.id === "bkfile") { const f = t.files && t.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => { try { const o = JSON.parse(r.result); if (!o || typeof o !== "object") throw 0; S = Object.assign({}, o); save(); msg(LG() === "es" ? "Restaurado." : "Restored."); setTimeout(route, 400); } catch (x) { msg(LG() === "es" ? "Ese archivo no parece un respaldo válido." : "That file doesn't look like a valid backup."); } }; r.readAsText(f); return; }
+  if (t.id === "bkfile") { const f = t.files && t.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => { restoreText(String(r.result)); }; r.onerror = () => { restoreText(""); }; r.readAsText(f); return; }
   if (t.dataset.bench) { S.bench[t.dataset.bench] = t.checked; save(); const f = t.dataset.bench.split(".")[0]; keepScroll(route); }
   else if (t.dataset.s5 != null) { S.s5[t.dataset.s5] = t.checked; save(); keepScroll(route); }
   else if (t.dataset.simple) { S.simple = t.checked; save(); applyFs(); keepScroll(route); }
+  else if (t.dataset.mp) { if (t.checked) { S.mp[t.dataset.mp] = localDay(); markDay(); } else delete S.mp[t.dataset.mp]; save(); if (location.hash === "#home" || !location.hash) keepScroll(route); }
   else if (t.dataset.ms) { if (t.checked) { S.ms[t.dataset.ms] = localDay(); markDay(); } else delete S.ms[t.dataset.ms]; save(); if (location.hash === "#home" || !location.hash) keepScroll(route); }
   else if (t.dataset.vault) { S.vault.c[t.dataset.vault] = t.checked; save(); keepScroll(route); }
   else if (t.dataset.kit) { S.kit[t.dataset.kit] = t.checked; save(); keepScroll(route); }
@@ -997,6 +1081,11 @@ document.addEventListener("change", e => {
 let deferredPrompt = null;
 window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); deferredPrompt = e; showInstall(); });
 function showInstall() { ["installbox", "installbox2"].forEach(id => { const b = $("#" + id); if (b) b.innerHTML = `<button class="btn" data-act="install">Install Family Ark on this device</button>`; }); }
-if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) { window.addEventListener("load", () => { try { navigator.serviceWorker.register("sw.js").catch(() => {}); } catch (e) {} }); }
+function showUpdate() { if ($("#updbar")) return; const d = document.createElement("div"); d.id = "updbar"; d.setAttribute("role", "status"); d.innerHTML = `<span>${T2("A new version is ready.", "Hay una versión nueva.")}</span> <button class="btn small" data-act="reload">${T2("Refresh", "Actualizar")}</button>`; document.body.appendChild(d); }
+if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
+  const had = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener("controllerchange", () => { if (had) showUpdate(); });
+  window.addEventListener("load", () => { try { navigator.serviceWorker.register("sw.js").then(r => { document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") { try { r.update().catch(() => {}); } catch (e) {} } }); }).catch(() => {}); } catch (e) {} });
+}
 route();
 })();
