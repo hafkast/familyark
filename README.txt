@@ -67,3 +67,9 @@ v16 (2026-12-14, red-team fixes, four batches)
 - Spanish: Family, Kit, Community, Autonomy, Stress (all 8 scenarios) and Church pages are now translated (new file es_tools.js). They show a "Borrador" note: not yet reviewed by a native speaker. Still English: hazard guide bodies, benchmark checklists, old idea-guide bodies, Sources paragraph (banner says so).
 - Not built: two new missions (scripts need a separate approval round), vault passcode encryption.
 - Cache name familyark-v16. New file: es_tools.js (upload it too).
+
+v17 (2026-12-17, Home redesign by Patrick + fixes)
+- New Home: foothills hero image (home-foothills.webp) with the house, Planned / Practiced counters, one featured scenario or at-home mission, My plan and Personalize buttons; the rest of the old Home is under "Readiness overview". Scenario ends by choosing an at-home mission (#task-<id>) with a "We did it" button.
+- Fix: "Practiced" can now be raised from the mission page (new "We practiced this" button, with Undo), and Home shows a one-line explanation of Planned vs Practiced plus a "Practice together" link to the next planned-but-not-practiced mission.
+- Fix: screen-reader line "N of 8 planned, X of 7 practiced" on Home (visually hidden).
+- Cache name familyark-v17b. New file: home-foothills.webp (upload it too).

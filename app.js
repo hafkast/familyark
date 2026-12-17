@@ -95,14 +95,12 @@ V.home = function () {
   const nxl = LS().find(z => !S.ld[z.id]);
   const step = nextStep(o.weakest.c);
   return `
-  <header class="hero"><h1>Family Ark</h1><p class="sub">${T2("Get ready one small step at a time.", "Prepárese un paso pequeño a la vez.")}</p></header>
-  <div class="big3"><a class="btn helpbtn" href="#help">🆘 ${SU().help}</a><a class="btn big3b" href="#start">⏱ ${SU().s5t}</a><a class="btn big3b" href="#family">📋 ${T2("My plan", "Mi plan")}</a></div>
+  ${V.homeBase()}
   ${V.noticeCard()}
   ${V.safetyCards()}
   ${V.regionCard()}
   ${V.welcomeCard()}
-  <a class="row-link card" href="#here"><span class="ic">👋</span><span><b>${T2("Start here", "Empiece aquí")}</b><br><span class="muted small">${T2("Tell us about you and get your first steps", "Cuéntenos sobre usted y reciba sus primeros pasos")}</span></span></a>
-  <a class="row-link card" href="#missions"><span class="ic">🎯</span><span><b>${MU().ui.title}</b><br><span class="muted small">${T2("Make a choice, see what happens, then try a step at home", "Escoja, vea qué pasa y pruebe un paso en casa")}</span></span></a>
+  <details class="card more"><summary><b>${T2("Readiness overview", "Resumen de preparación")}</b></summary>
   <section class="card scorecard">
     <div class="ring" style="--p:${o.pct}"><span>${o.pct}%</span></div>
     <div><h2>${T2("How ready you are", "Qué tan preparado está")}</h2>
@@ -113,6 +111,7 @@ V.home = function () {
   <section class="card accent"><h2>${T2("Work on your weakest area", "Trabaje en su área más débil")}</h2>
     ${step ? `<p class="next"><b>Next step:</b> ${esc(step.text)}</p><a class="btn" href="#bench-${o.weakest.c.id}">Open ${esc(o.weakest.c.name)} benchmarks</a>` : `<p>${T2("All steps are done here. Strong work.", "Todos los pasos están hechos aquí. Buen trabajo.")}</p>`}
   </section>
+  </details>
   ${V.didCard()}
   ${nxl ? `<section class="card"><h2>Continue learning</h2><a class="row-link" href="#lib-${nxl.id}"><span class="ic">📖</span><span><b>${esc(nxl.title)}</b><br><span class="muted small">${esc(nxl.mins || "")} · ${esc(nxl.code || "")}</span></span></a></section>` : ""}
   <details class="card more"><summary><b>${T2("More", "Más")}</b></summary>
@@ -744,25 +743,119 @@ function markDay() { const d = localDay(); if (!S.days.includes(d)) { S.days.pus
 function daysWeek() { const lim = Date.now() - 6 * 864e5; return S.days.filter(d => { const t = new Date(d + "T12:00:00").getTime(); return t >= lim - 432e5; }).length; }
 const houseCap = () => T2("This shows what you've planned, not what you've practiced.", "Esto muestra lo que han planeado, no lo que han practicado.");
 const revisit = id => { const d = S.mp[id] || S.ms[id]; if (!d) return false; const t = new Date(d + "T12:00:00").getTime(); return isFinite(t) && Date.now() - t > 180 * 864e5; };
-const msOn = id => !!(S.ms[id] || (id === "dlbackup" && S.bk));
-V.didCard = () => { const M = MU(), n = M.ms.length, p = M.ms.filter(m => msOn(m.id)).length, q = M.ms.filter(m => S.mp[m.id]).length; return `<section class="card"><h2>✅ ${M.ui.did}</h2>${houseSVG()}<p class="muted small">${houseCap()}</p><p class="muted small" role="status">${T2("Planned " + p + " of " + n + " · Practiced " + q + " of " + n, "Planeado " + p + " de " + n + " · Practicado " + q + " de " + n)}</p><p><a class="btn ghost" href="#binder">🗂 ${HU().open}</a></p>${S.days.length ? `<p class="muted" role="status">${esc(M.days(S.days.length, daysWeek()))}</p>` : ""}${M.ms.map(m => `<label class="chk"><input type="checkbox" data-ms="${m.id}" ${msOn(m.id) ? "checked" : ""}><span>${esc(m.t)}${msOn(m.id) && revisit(m.id) ? ` <span class="chip">${T2("Revisit", "Repasar")}</span>` : ""}</span></label>${msOn(m.id) && m.id !== "dlbackup" ? `<label class="chk sub"><input type="checkbox" data-mp="${m.id}" ${S.mp[m.id] ? "checked" : ""}><span>${T2("We practiced this", "Lo practicamos")}${S.mp[m.id] ? " · " + esc(S.mp[m.id]) : ""}</span></label>` : ""}`).join("")}<p class="small muted">${M.ui.didNote}</p></section>`; };
+const starterMilestones = ["numbers", "meeting", "water", "flash"];
+function msOn(id) {
+  const starterIndex = starterMilestones.indexOf(id);
+  return !!(S.ms[id] || (starterIndex >= 0 && S.s5[starterIndex]) || (id === "dlbackup" && S.bk));
+}
+function setMilestone(id, done) {
+  const starterIndex = starterMilestones.indexOf(id);
+  if (starterIndex >= 0) S.s5[starterIndex] = done;
+  if (done) {
+    S.ms[id] ||= localDay();
+    if (S.mtask === id) delete S.mtask;
+  } else delete S.ms[id];
+}
+function milestoneCounts() {
+  const milestones = MU().ms;
+  const practice = milestones.filter(m => m.id !== "dlbackup");
+  return {
+    planned: milestones.filter(m => msOn(m.id)).length,
+    practiced: practice.filter(m => msOn(m.id) && (m.id === "checkin" || S.mp[m.id])).length,
+    total: milestones.length,
+    practiceTotal: practice.length
+  };
+}
+function homeProgress(hint) {
+  const { planned, practiced, total, practiceTotal } = milestoneCounts();
+  return `<p class="sr" role="status">${T2(`${planned} of ${total} planned, ${practiced} of ${practiceTotal} practiced`, `${planned} de ${total} planeados, ${practiced} de ${practiceTotal} practicados`)}</p><div class="base-progress" aria-hidden="true">
+    <div><b>${planned}/${total}</b> <span>${T2("Planned", "Planeado")}</span></div>
+    <div><b>${practiced}/${practiceTotal}</b> <span>${T2("Practiced", "Practicado")}</span></div>
+  </div>${hint ? `<p class="base-hint">${T2("Planned: you set it up. Practiced: you tried it together.", "Planeado: ya lo prepararon. Practicado: lo probaron juntos.")}</p>` : ""}`;
+}
+V.homeBase = () => {
+  const scenario = missionById("msg");
+  const pending = householdTask(S.mtask);
+  const active = pending && !msOn(pending.id) ? pending : null;
+  const replay = S.mdone[scenario.id];
+  const toPractice = ["numbers", "meeting", "backup"].map(id => householdTask(id)).find(t => t && msOn(t.id) && !S.mp[t.id]);
+  return `<div class="base-layout">
+    <section class="base-hero" aria-labelledby="base-title">
+      <div class="base-heading"><h1 id="base-title">Family Ark</h1><p>${T2("Build your household’s readiness one step at a time.", "Prepare a su hogar paso a paso.")}</p></div>
+      ${houseSVG(false)}
+      ${homeProgress(true)}
+    </section>
+    <div class="base-aside">
+      <section class="base-mission">
+        <p class="base-kicker">${active ? T2("At-home mission", "Misión en casa") : T2("Practice scenario", "Escenario de práctica")}</p>
+        <h2>${esc(active ? active.title : scenario.title)}</h2>
+        <p>${esc(active ? active.detail : scenario.sub)}</p>
+        <a class="base-button" href="${active ? `#task-${active.id}` : "#mission-msg"}">${active ? T2("Resume mission", "Continuar misión") : replay ? T2("Replay scenario", "Repetir escenario") : T2("Play scenario", "Jugar escenario")} <span aria-hidden="true">→</span></a>
+        ${toPractice ? `<a class="base-secondary" href="#task-${toPractice.id}">${T2("Practice together: ", "Practiquen juntos: ")}${esc(toPractice.title)} <span aria-hidden="true">→</span></a>` : ""}
+        <a class="base-secondary" href="#start">${SU().s5t} <span aria-hidden="true">↗</span></a>
+      </section>
+      <div class="base-links">
+        <a href="#family"><span aria-hidden="true">▤</span>${T2("My plan", "Mi plan")}</a>
+        <a href="#here"><span aria-hidden="true">◇</span>${T2("Personalize", "Personalizar")}</a>
+      </div>
+    </div>
+  </div>`;
+};
+V.didCard = () => {
+  const M = MU();
+  return `<section class="card household-log"><h2>${T2("Household checklist", "Lista del hogar")}</h2>
+  <p><a class="btn ghost" href="#binder">🗂 ${HU().open}</a></p>
+  ${M.ms.map(m => `<label class="chk"><input type="checkbox" data-ms="${m.id}" ${msOn(m.id) ? "checked" : ""}><span>${esc(m.t)}${msOn(m.id) && revisit(m.id) ? ` <span class="chip">${T2("Revisit", "Repasar")}</span>` : ""}</span></label>
+  ${msOn(m.id) && !["dlbackup", "checkin"].includes(m.id) ? `<label class="chk sub"><input type="checkbox" data-mp="${m.id}" ${S.mp[m.id] ? "checked" : ""}><span>${T2("We practiced this", "Lo practicamos")}${S.mp[m.id] ? " · " + esc(S.mp[m.id]) : ""}</span></label>` : ""}`).join("")}
+  <p class="small muted">${M.ui.didNote}</p></section>`;
+};
 function milestonesHTML() { const M = MU(); return `<h1>${M.ui.did}</h1><p>${houseCap()}</p><ul class="chkl">${M.ms.map(m => `<li>${msOn(m.id) ? "☑" : "☐"} ${esc(m.t)}${S.mp[m.id] ? " — " + T2("practiced ", "practicado ") + esc(S.mp[m.id]) : ""}</li>`).join("")}</ul>`; }
 let MS = null;
 const missionById = id => (MU().list || []).find(m => m.id === id);
 V.missions = () => { const M = MU(), u = M.ui; return `<a class="back" href="#home">← ${u.home}</a><h1>🎯 ${u.title}</h1><p class="muted">${u.intro}</p>
   ${M.list.map(m => `<a class="row-link card" href="#mission-${m.id}"><span class="ic">${m.icon}</span><span><b>${esc(m.title)}</b><br><span class="muted small">${esc(m.sub)} ${u.mins}.</span>${S.mdone[m.id] ? `<br><span class="chip ok">${u.done}</span>` : ""}</span></a>`).join("")}<p class="muted small">${u.more}</p>`; };
+function householdTask(id) {
+  const item = MU().list.find(m => m.id === "msg").steps.find(step => step.type === "action").acts.find(act => act.id === id);
+  if (!item) return null;
+  const i = starterMilestones.indexOf(id);
+  return { ...item, detail: i < 0 ? item.detail : SM().s5[i][1] };
+}
+V.task = id => {
+  const task = householdTask(id);
+  if (!task) return V.home();
+  const done = msOn(id);
+  return `<a class="back" href="#home">← ${MU().ui.home}</a>
+  <article class="field-mission">
+    <p class="base-kicker">${done ? T2("Milestone recorded", "Logro registrado") : T2("At-home mission", "Misión en casa")}</p>
+    <h1>${esc(done ? MU().ms.find(m => m.id === id).t : task.title)}</h1>
+    ${done ? `<div class="task-reward">${houseSVG(false)}</div>${homeProgress()}
+      <section class="practice-box"><h2>${S.mp[id] ? T2("Practiced ✓", "Practicado ✓") : T2("Now practice it together", "Ahora practíquenlo juntos")}</h2>
+      <p>${S.mp[id] ? T2("You practiced this on ", "Lo practicaron el ") + esc(S.mp[id]) + "." : T2("Planning is the first step. Try it once with everyone in your household, then tap the button.", "Planear es el primer paso. Pruébenlo una vez con todos en su hogar y luego toquen el botón.")}</p>
+      <button class="base-button" data-act="mpractice" data-id="${id}">${S.mp[id] ? T2("Undo", "Deshacer") : T2("We practiced this", "Lo practicamos")}</button></section>`
+      : `<p>${esc(task.detail)}</p><p class="muted small">${T2("Come back here after you do this at home.", "Vuelva aquí después de hacerlo en casa.")}</p>
+      <button class="base-button" data-act="mconfirm" data-id="${id}">${T2("We did it", "Lo hicimos")}</button>`}
+    <a class="${done ? "base-button" : "base-secondary"}" href="#home">${done ? T2("Back to our house", "Volver a nuestra casa") : T2("Back to Home", "Volver al inicio")}</a>
+  </article>`;
+};
 V.mission = function (id) {
   const m = missionById(id); if (!m) return V.missions();
   if (!MS || MS.id !== id) MS = { id, i: 0, pick: {} };
   const u = MU().ui, n = m.steps.length, i = MS.i, head = `<a class="back" href="#missions">← ${u.all}</a><h1>${m.icon} ${esc(m.title)}</h1>`;
   if (i >= n) return `${head}<section class="card accent"><h2>${u.finishT}</h2><p>${u.finishB}</p></section><div class="pager"><button class="btn ghost" data-act="mrestart">${u.again}</button><a class="btn" href="#missions">${u.all}</a></div>`;
-  const st = m.steps[i], pk = MS.pick[i], prog = `<p class="muted small">${i + 1} ${u.of} ${n}</p>`;
+  const st = m.steps[i], pk = MS.pick[i];
+  const prog = `<div class="mission-progress"><progress value="${i + 1}" max="${n}" aria-label="${T2("Scenario progress", "Avance del escenario")}"></progress><span>${i + 1} ${u.of} ${n}</span></div>`;
   let body = "";
-  if (st.type === "scene") body = `<section class="card"><div id="mtext">${st.text.map(t => `<p class="kbody">${esc(t)}</p>`).join("")}</div>${speak() ? `<p><button class="btn small" data-act="say" data-t="#mtext">${u.read}</button></p>` : ""}</section>`;
+  if (st.type === "scene") body = `<section class="card mission-scene"><div id="mtext">
+    <p>${esc(st.text[0])}</p><p>${esc(st.text[1])}</p>
+    <div class="mission-message"><b>Dana</b><p>${esc(st.message)}</p></div>
+    <p class="muted small">${esc(st.status)}</p></div>
+    ${speak() ? `<p><button class="btn ghost small" data-act="say" data-t="#mtext">${u.read}</button></p>` : ""}</section>`;
   else if (st.type === "choice") { const o = pk != null ? st.opts[pk] : null; body = `<section class="card"><h2>${esc(st.q)}</h2><div class="opts">${st.opts.map((x, k) => `<button class="opt ${pk === k ? (x.good ? "right" : "wrong") : ""}" data-act="mpick" data-k="${k}" aria-pressed="${pk === k}">${esc(x.t)}</button>`).join("")}</div><div id="mres" role="status" aria-live="polite">${o ? `<div class="note ${o.good ? "tip" : "warn"}"><b>${o.good ? u.best : u.risky}</b> ${esc(o.r)}</div>` : `<p class="muted small">${u.pickFirst}</p>`}</div></section>`; }
-  else if (st.type === "action") body = `<section class="card"><h2>${esc(st.q)}</h2><ul>${st.acts.map(a => `<li>${esc(a)}</li>`).join("")}</ul><label class="chk"><input type="checkbox" data-ms="${st.ms}" ${msOn(st.ms) ? "checked" : ""}><span><b>${esc(st.msLabel)}</b></span></label><p class="small muted">${MU().ui.didNote}</p></section>`;
+  else if (st.type === "action") body = `<section class="card mission-scene"><h2>${esc(st.q)}</h2>
+    <div class="opts">${st.acts.map(a => `<button class="opt task-option" data-act="mtask" data-id="${a.id}"><span>${esc(a.title)}</span><span aria-hidden="true">${msOn(a.id) ? "✓" : "→"}</span>${msOn(a.id) ? `<span class="sr"> ${u.done}</span>` : ""}</button>`).join("")}</div>
+    <p class="small muted">${T2("Choose one to save it on Home. You can do it when your household has time.", "Elija una para guardarla en Inicio. Pueden hacerla cuando tengan tiempo.")}</p></section>`;
   const canNext = st.type !== "choice" || pk != null;
-  return `${head}${prog}${body}<div class="pager"><button class="btn ghost" data-act="mback" ${i === 0 ? "disabled" : ""}>← ${u.back}</button><button class="btn" id="mnext" data-act="mnext" ${canNext ? "" : "disabled"}>${i === n - 1 ? u.finish : u.next} →</button></div>`;
+  return `<div class="mission-flow">${head}${prog}${body}<div class="pager"><button class="btn ghost" data-act="mback" ${i === 0 ? "disabled" : ""}>← ${u.back}</button><button class="btn" id="mnext" data-act="mnext" ${canNext ? "" : "disabled"}>${st.type === "action" ? T2("Finish without a mission", "Terminar sin una misión") : u.next} →</button></div></div>`;
 };
 
 /* ----- v14: house picture + family binder ----- */
@@ -786,12 +879,13 @@ const HSE = {
 };
 const HU = () => HSE[LG()];
 const HORDER = ["backup", "checkin", "meeting", "numbers", "flash", "neighbor", "water", "dlbackup"];
-function houseSVG() {
+function houseSVG(showCaption = true) {
   const on = id => msOn(id), c = id => on(id) ? "hp on" : "hp off", u = HU();
   const built = HORDER.filter(on), names = built.map(id => u.pn[id]);
   const svg = `<svg class="house" viewBox="0 0 260 150" role="img" aria-label="${esc(u.alt(built.length, names))}" focusable="false">
   <line class="hg" x1="4" y1="132" x2="256" y2="132"/>
   <rect class="hb" x="60" y="62" width="110" height="70"/>
+  <path class="house-siding" d="M61 72h108m-108 16h108m-108 16h108m-108 16h108"/>
   <polygon class="${c("backup")}" points="52,64 115,18 178,64"/>
   <rect class="${c("checkin")}" x="104" y="96" width="26" height="36"/>
   <circle class="${c("dlbackup")}" cx="125" cy="115" r="4"/>
@@ -801,7 +895,7 @@ function houseSVG() {
   <rect class="${c("water")}" x="36" y="112" width="16" height="20" rx="4"/>
   <g class="${c("neighbor")}"><rect x="196" y="98" width="46" height="34"/><polygon points="192,100 219,76 246,100"/></g>
   </svg>`;
-  return `<div class="housebox">${svg}<p class="small muted" role="status">${esc(u.pieces(built.length))}${built.length === 8 ? " · " + esc(u.full) : ""}</p></div>`;
+  return `<div class="housebox">${svg}${showCaption ? `<p class="small muted" role="status">${esc(u.pieces(built.length))}${built.length === 8 ? " · " + esc(u.full) : ""}</p>` : ""}</div>`;
 }
 function secDone(sec) { return sec.m.every(msOn); }
 V.binder = function () {
@@ -884,13 +978,15 @@ V.teens = function () {
   ${speak() ? `<p><button class="btn small" data-act="say" data-t="#kidtext">${u.read}</button></p>` : ""}</section>${nav}`;
 };
 V.s5card = function (noTitle) {
-  const u = SU(), items = SM().s5, done = items.filter((_, i) => S.s5[i]).length;
+  const u = SU(), items = SM().s5;
+  const isDone = i => i < starterMilestones.length ? msOn(starterMilestones[i]) : S.s5[i];
+  const done = items.filter((_, i) => isDone(i)).length;
   return `<section class="card accent">${noTitle ? "" : `<h2>⏱ ${u.s5t}</h2>`}<p>${u.s5i}</p>
-  ${items.map((it, i) => `<label class="chk"><input type="checkbox" data-s5="${i}" ${S.s5[i] ? "checked" : ""}><span><b>${esc(it[0])}</b><br><span class="small muted">${esc(it[1])}</span></span></label>`).join("")}
+  ${items.map((it, i) => `<label class="chk"><input type="checkbox" data-s5="${i}" ${isDone(i) ? "checked" : ""}><span><b>${esc(it[0])}</b><br><span class="small muted">${esc(it[1])}</span></span></label>`).join("")}
   ${done === items.length ? `<div class="note tip" role="status"><span style="font-weight:700">${u.s5done}</span></div><a class="btn" href="#kit">${u.s5kit}</a>` : `<p class="muted small" role="status">${done} / ${items.length}</p>`}</section>`;
 };
 
-const TAB = { home: "home", learn: "learn", bench: "bench", build: "build", kit: "build", family: "build", community: "build", autonomy: "build", lib: "learn", libg: "learn", guides: "guides", hazards: "guides", stress: "guides", about: "guides", church: "guides", help: "home", kids: "learn", print: "build", vault: "build", start: "home", here: "home", teens: "learn", missions: "learn", mission: "learn", binder: "home", how: "home" };
+const TAB = { home: "home", learn: "learn", bench: "bench", build: "build", kit: "build", family: "build", community: "build", autonomy: "build", lib: "learn", libg: "learn", guides: "guides", hazards: "guides", stress: "guides", about: "guides", church: "guides", help: "home", kids: "learn", print: "build", vault: "build", start: "home", here: "home", teens: "learn", missions: "learn", mission: "learn", task: "home", binder: "home", how: "home" };
 function route() {
   const h = (location.hash || "#home").slice(1) || "home";
   const k = h.indexOf("-"); const name = k < 0 ? h : h.slice(0, k), arg = k < 0 ? null : h.slice(k + 1);
@@ -992,7 +1088,32 @@ document.addEventListener("click", e => {
   else if (act === "say") { try { const ss = window.speechSynthesis, b = el; if (ss.speaking) { ss.cancel(); b.textContent = SU().read; return; } const t = $(el.dataset.t || "#simpletext").innerText; const ut = new SpeechSynthesisUtterance(t); ut.lang = LG() === "es" ? "es-US" : "en-US"; ut.rate = 0.9; ut.onend = () => { b.textContent = SU().read; }; b.textContent = SU().stop; ss.speak(ut); } catch (e) {} }
   else if (act === "sq") { const id = el.dataset.id, qi = +el.dataset.qi, k = +el.dataset.k; const qs = id === "kids" ? SM().kq : id === "teens" ? SM().tq : SM().lessons[id].quiz, q = qs[qi]; const fs = el.closest("fieldset"); fs.querySelectorAll(".opt").forEach((b, j) => { b.disabled = true; if (j === q.a) b.classList.add("right"); else if (j === k) b.classList.add("wrong"); }); fs.querySelector(".sqfb").innerHTML = `<div class="note ${k === q.a ? "tip" : "warn"}"><b>${k === q.a ? SU().ok : SU().no}</b> ${esc(q.why)}</div>`; }
   else if (act === "mpick") { const m = missionById(MS.id), st = m.steps[MS.i], k = +el.dataset.k, o = st.opts[k], u = MU().ui; MS.pick[MS.i] = k; el.closest(".opts").querySelectorAll(".opt").forEach((b, j) => { b.classList.remove("right", "wrong"); b.setAttribute("aria-pressed", j === k); if (j === k) b.classList.add(o.good ? "right" : "wrong"); }); $("#mres").innerHTML = `<div class="note ${o.good ? "tip" : "warn"}"><b>${o.good ? u.best : u.risky}</b> ${esc(o.r)}</div>`; const nb = $("#mnext"); if (nb) nb.disabled = false; }
-  else if (act === "mnext") { const m = missionById(MS.id); MS.i++; if (MS.i >= m.steps.length) { S.mdone[m.id] = true; markDay(); save(); } $("#app").innerHTML = V.mission(MS.id); window.scrollTo(0, 0); const h = $("#app h1"); if (h) { h.setAttribute("tabindex", "-1"); h.focus({ preventScroll: true }); } }
+  else if (act === "mtask") {
+    const task = householdTask(el.dataset.id);
+    if (task && MS) {
+      if (!msOn(task.id)) S.mtask = task.id;
+      S.mdone[MS.id] = true;
+      save();
+      location.hash = "#task-" + task.id;
+    }
+  }
+  else if (act === "mpractice") {
+    const id = el.dataset.id;
+    if (householdTask(id) && msOn(id)) {
+      if (S.mp[id]) delete S.mp[id]; else { S.mp[id] = localDay(); markDay(); }
+      save();
+      route();
+    }
+  }
+  else if (act === "mconfirm") {
+    const task = householdTask(el.dataset.id);
+    if (task) {
+      setMilestone(task.id, true);
+      save();
+      route();
+    }
+  }
+  else if (act === "mnext") { const m = missionById(MS.id); MS.i++; if (MS.i >= m.steps.length) { S.mdone[m.id] = true; save(); } $("#app").innerHTML = V.mission(MS.id); window.scrollTo(0, 0); const h = $("#app h1"); if (h) { h.setAttribute("tabindex", "-1"); h.focus({ preventScroll: true }); } }
   else if (act === "mback") { MS.i = Math.max(0, MS.i - 1); $("#app").innerHTML = V.mission(MS.id); window.scrollTo(0, 0); }
   else if (act === "mrestart") { const id = MS.id; MS = { id, i: 0, pick: {} }; $("#app").innerHTML = V.mission(id); window.scrollTo(0, 0); }
   else if (act === "tc") { TC += +el.dataset.d; $("#app").innerHTML = V.teens(); window.scrollTo(0, 0); const h = $("#app h1"); if (h) { h.setAttribute("tabindex", "-1"); h.focus({ preventScroll: true }); } }
@@ -1067,10 +1188,16 @@ document.addEventListener("change", e => {
   const t = e.target;
   if (t.id === "bkfile") { const f = t.files && t.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => { restoreText(String(r.result)); }; r.onerror = () => { restoreText(""); }; r.readAsText(f); return; }
   if (t.dataset.bench) { S.bench[t.dataset.bench] = t.checked; save(); const f = t.dataset.bench.split(".")[0]; keepScroll(route); }
-  else if (t.dataset.s5 != null) { S.s5[t.dataset.s5] = t.checked; save(); keepScroll(route); }
+  else if (t.dataset.s5 != null) {
+    const id = starterMilestones[t.dataset.s5];
+    if (id) setMilestone(id, t.checked);
+    else S.s5[t.dataset.s5] = t.checked;
+    save();
+    keepScroll(route);
+  }
   else if (t.dataset.simple) { S.simple = t.checked; save(); applyFs(); keepScroll(route); }
   else if (t.dataset.mp) { if (t.checked) { S.mp[t.dataset.mp] = localDay(); markDay(); } else delete S.mp[t.dataset.mp]; save(); if (location.hash === "#home" || !location.hash) keepScroll(route); }
-  else if (t.dataset.ms) { if (t.checked) { S.ms[t.dataset.ms] = localDay(); markDay(); } else delete S.ms[t.dataset.ms]; save(); if (location.hash === "#home" || !location.hash) keepScroll(route); }
+  else if (t.dataset.ms) { setMilestone(t.dataset.ms, t.checked); if (t.checked && t.dataset.ms === "checkin") markDay(); save(); if (location.hash === "#home" || !location.hash) keepScroll(route); }
   else if (t.dataset.vault) { S.vault.c[t.dataset.vault] = t.checked; save(); keepScroll(route); }
   else if (t.dataset.kit) { S.kit[t.dataset.kit] = t.checked; save(); keepScroll(route); }
   else if (t.dataset.kitdays) { S.kitDays[t.dataset.kitdays] = +t.value; save(); keepScroll(route); }

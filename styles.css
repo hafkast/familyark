@@ -104,3 +104,211 @@ header{position:sticky;top:0;z-index:20;background:var(--bg);display:flex;justif
 #updbar .btn{background:#fff;color:#12315c;border-color:#fff}
 .regbanner{margin:8px 0}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+/* Family Ark home base and household missions */
+#app:has(.base-layout) {
+  max-width: 1090px;
+  padding-top: clamp(18px, 4vw, 42px);
+}
+.base-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
+  gap: 20px;
+  align-items: stretch;
+  margin-bottom: 20px;
+}
+.base-hero {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  overflow: hidden;
+  min-width: 0;
+  min-height: 420px;
+  border-radius: 24px;
+  padding: clamp(18px, 4vw, 34px);
+  background: #18372f;
+  color: #fff5df;
+}
+.base-hero::before {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  content: "";
+  background:
+    linear-gradient(180deg, #112920 1%, #162f2899 36%, transparent 58%, #112920 100%),
+    url("home-foothills.webp") center 55% / cover;
+}
+.base-heading h1, .base-mission h2, .field-mission h1, .mission-flow h1 {
+  font-family: Georgia, "Times New Roman", serif;
+  font-weight: 700;
+  letter-spacing: -.025em;
+}
+.base-heading h1 {
+  margin: 0;
+  font-size: clamp(2.6rem, 6vw, 4.6rem);
+  line-height: .98;
+}
+.base-heading p {
+  margin: .65rem 0 0;
+  max-width: 32ch;
+  color: #f6ecd4;
+}
+.base-hero .housebox {
+  margin: 0 auto 8px;
+  padding: 0;
+  width: min(100%, 390px);
+}
+.base-hero .house, .task-reward .house { max-width: none; display: block; }
+.base-hero .house .hb, .task-reward .house .hb { fill: #dac49a; stroke: #273e32; }
+.base-hero .house .hg, .task-reward .house .hg { stroke: #c4ab77; }
+.house-siding { display: none; }
+.base-hero .house-siding, .task-reward .house-siding { display: block; fill: none; stroke: #a48f68; opacity: .65; }
+.base-hero .house .hp.off, .base-hero .house .off *,
+.task-reward .house .hp.off, .task-reward .house .off * {
+  fill: #385449;
+  stroke: #efe2c4;
+  stroke-dasharray: none;
+  opacity: 1;
+}
+.base-hero .house .hp.on, .base-hero .house .on *,
+.task-reward .house .hp.on, .task-reward .house .on * {
+  fill: #ffd178;
+  stroke: #4d361c;
+}
+.base-hero .house .hp, .task-reward .house .hp { paint-order: stroke fill; }
+.base-progress {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.base-progress div {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0 8px;
+  border: 1px solid #e3c99150;
+  border-radius: 11px;
+  padding: 7px 11px;
+  background: #102c24;
+  color: #fff5df;
+}
+.base-progress b {
+  color: #ffd178;
+  font-variant-numeric: tabular-nums;
+  font-size: 1.18em;
+}
+.base-progress span { font-size: .83em; overflow-wrap: anywhere; }
+.base-aside { display: grid; grid-template-rows: 1fr auto; gap: 12px; min-width: 0; }
+.base-mission, .field-mission {
+  padding: clamp(18px, 4vw, 30px);
+  border-radius: 23px;
+  background: #f8edd4;
+  color: #263a2f;
+  border: 1px solid #d6c397;
+}
+.base-mission { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; }
+.base-mission h2 {
+  margin: .45rem 0 .4rem;
+  font-size: clamp(1.75rem, 3.2vw, 2.55rem);
+  line-height: 1.08;
+}
+.base-kicker {
+  margin: 0;
+  font-size: .75rem;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  font-weight: 800;
+  color: #714518;
+}
+.base-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  max-width: 100%;
+  min-height: 48px;
+  padding: 10px 15px;
+  margin-top: .8rem;
+  border: 1px solid #173e32;
+  border-radius: 11px;
+  background: #1d483a;
+  color: #fff7e6;
+  font: inherit;
+  font-weight: 750;
+  text-decoration: none;
+  cursor: pointer;
+}
+.base-button:hover { background: #102e25; }
+.base-secondary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  margin-top: .35rem;
+  color: #254c3c;
+  font-weight: 700;
+  text-underline-offset: .2em;
+}
+.base-links { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.base-links a {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 56px;
+  padding: 8px clamp(7px, 2vw, 14px);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+  color: var(--fg);
+  font-size: .92rem;
+  font-weight: 700;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.base-links a:hover { border-color: var(--pri); }
+.base-links span { color: var(--pri-d); font-size: 1.3em; }
+.field-mission { margin-top: .4rem; }
+.field-mission h1 { font-size: clamp(1.85rem, 5vw, 3.25rem); }
+.field-mission .muted { color: #4c6052; }
+.field-mission .base-secondary { display: flex; width: fit-content; }
+.task-reward {
+  background: linear-gradient(170deg,#27463b,#536946);
+  border-radius: 18px;
+  margin: 18px 0 10px;
+}
+.task-reward .housebox { max-width: 350px; margin: auto; }
+.mission-flow h1 { font-size: clamp(1.8rem, 4vw, 2.9rem); }
+.mission-progress { display: flex; gap: 12px; align-items: center; color: var(--mut); font-size: .88rem; }
+.mission-progress progress { flex: 1 1 auto; min-width: 0; height: .7rem; accent-color: var(--pri); }
+.mission-scene { padding: clamp(16px, 4vw, 24px); }
+.mission-message {
+  width: fit-content;
+  max-width: 95%;
+  padding: 10px 14px;
+  margin-top: 1rem;
+  border-radius: 14px 14px 14px 3px;
+  background: var(--tipbg);
+  border: 1px solid var(--line);
+}
+.mission-message b { color: var(--pri-d); font-size: .85rem; }
+.mission-message p { margin: 2px 0; }
+.task-option { display: flex; justify-content: space-between; align-items: center; gap: .65rem; }
+.task-option span[aria-hidden] { color: var(--pri-d); font-weight: 800; }
+.mission-flow #mnext:disabled, .mission-flow [data-act="mback"]:disabled { opacity: .6; cursor: not-allowed; }
+.household-log .chk:last-of-type { border-bottom: 0; }
+@media (max-width: 720px) {
+  .base-layout { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .base-hero { min-height: 0; }
+  .base-hero .housebox { width: min(100%, 310px); }
+}
+@media (max-width: 380px) {
+  .base-progress div { padding: 6px 8px; }
+  .mission-flow .pager { flex-wrap: wrap; }
+}
+
+.base-hint { margin: 8px 0 0; font-size: .8rem; color: #f0e3c3; }
+.practice-box { margin: 16px 0 6px; padding: 14px 16px; border: 1px solid #d6c397; border-radius: 14px; background: #fff7e3; }
+.practice-box h2 { margin: 0 0 6px; font-size: 1.15rem; }
+.practice-box p { margin: 0 0 6px; }
